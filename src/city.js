@@ -1,9 +1,10 @@
 // 把訊息變成幾何：月是街區，日是樓，訊息是窗，跨年是河。
 import * as THREE from 'three';
 import { TYPE, TOPICS } from './parse.js';
+import { LANDMARKS } from './landmarks.js';
 
 export const FLOOR = 0.115, BASE = 0.07, PER = 12, ST = 1.7, M = 1.2, WATER = -0.4;
-const COLS = 4, ROWS = 3, RIVER = 5.5;
+const COLS = 4, ROWS = 3, RIVER = 5, STRIP = 5.4; // STRIP：每年南側放特色建築的濱水帶
 const BW = COLS * 7 + (COLS - 1) * ST, BD = ROWS * 6 + (ROWS - 1) * ST;
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
 export const ymd = (n) => { const d = new Date(n * 864e5); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay() }; };
@@ -15,7 +16,7 @@ export function plan(data) {
   const start = msgs[0].day, end = msgs[msgs.length - 1].day;
   const y0 = ymd(start).y, y1 = ymd(end).y, years = y1 - y0 + 1;
   // 舊城在前、新城在後，中間隔著跨年的河
-  const bankZ = (y) => ((years - 1) / 2 - (y - y0)) * (BD + 2 * M + RIVER);
+  const bankZ = (y) => ((years - 1) / 2 - (y - y0)) * (BD + 2 * M + STRIP + RIVER) - STRIP / 2;
   const lot = (n) => {
     const t = ymd(n), fw = new Date(Date.UTC(t.y, t.m, 1)).getUTCDay(), c = fw + t.d - 1;
     return [
@@ -36,30 +37,32 @@ export function plan(data) {
     d.w = 0.5 + Math.min(d.by.filter(Boolean).length, 10) * 0.027;
     d.h = BASE + Math.ceil(d.n / PER) * FLOOR + 0.05;
   }
-  nameBuildings(list, msgs.length);
-  return { start, end, y0, y1, years, bankZ, lot, days, list, W: BW + 2 * M, D: BD + 2 * M, span: years * (BD + 2 * M) + (years - 1) * RIVER };
+  nameBuildings(list, msgs.length, data.titles);
+  return { start, end, y0, y1, years, bankZ, lot, days, list, W: BW + 2 * M, D: BD + 2 * M + STRIP, span: years * (BD + 2 * M + STRIP) + (years - 1) * RIVER, riverZ: (y) => bankZ(y) - BD / 2 - M - RIVER / 2 };
 }
 
 // 樓名取自當天「比平常多」的現象
-function nameBuildings(list, total) {
+function nameBuildings(list, total, titles) {
   const avg = TOPICS.map((_, k) => list.reduce((a, d) => a + d.topic[k], 0) / total);
   const top = (f) => list.reduce((a, b) => (f(b) > f(a) ? b : a));
-  const size = (n) => (n < 12 ? '矮房' : n < 40 ? '公寓' : n < 150 ? '樓' : '大樓');
+  const size = (n) => (n < 12 ? '小屋' : n < 60 ? '公寓' : '大樓');
   for (const d of list) {
     let best = -1, s = 1.6;
     TOPICS.forEach((_, k) => { const lift = (d.topic[k] + 1) / (d.n * avg[k] + 2); if (d.topic[k] >= 3 && lift > s) { s = lift; best = k; } });
     d.kind = best;
-    d.name = (best >= 0 ? TOPICS[best].name : d.late > d.n * 0.5 ? '夜班' : d.type[TYPE.photo] > d.n * 0.2 ? '相片' : '無名') + size(d.n);
+    const t = titles?.[d.day], w = t ? (/[a-z0-9]$/i.test(t) ? `${t} ` : t) : best >= 0 ? TOPICS[best].building : d.late > d.n * 0.5 ? '熬夜' : d.type[TYPE.photo] > d.n * 0.2 ? '貼照片' : '閒聊';
+    d.name = w + size(d.n);
   }
-  top((d) => d.n).name = '不眠塔';
-  const photo = top((d) => d.type[TYPE.photo] * (d.name === '不眠塔' ? 0 : 1)); photo.name = '相館';
-  const call = top((d) => d.type[TYPE.callStart] * 1000 + d.n * (d.type[TYPE.callStart] ? 1 : 0)); if (call.type[TYPE.callStart] && call.name !== '不眠塔') call.name = '總機大樓';
-  if (list[0].name !== '不眠塔') list[0].name = '奠基石';
+  const tag = (d, n) => { d.role = n; d.name = n; };
+  tag(top((d) => d.n), '不眠塔');
+  const photo = top((d) => d.type[TYPE.photo] * (d.role ? 0 : 1)); tag(photo, '相館');
+  const call = top((d) => d.type[TYPE.callStart] * 1000 + d.n * (d.type[TYPE.callStart] ? 1 : 0)); if (call.type[TYPE.callStart] && !call.role) tag(call, '總機大樓');
+  if (!list[0].role) tag(list[0], '奠基石');
 }
 
-export function tourStops(P, data) {
-  const { list } = P, out = [], by = (n) => list.find((d) => d.name === n), num = (n) => n.toLocaleString('en-US');
-  out.push({ d: list[0], text: `城市從這裡開始。第一天只有 ${num(list[0].n)} 扇窗。` });
+export function tourStops(P, marks) {
+  const { list } = P, out = [], by = (n) => list.find((d) => d.role === n), num = (n) => n.toLocaleString('en-US');
+  out.push({ d: list[0], text: `記錄從這一天開始，當天只有 ${num(list[0].n)} 則訊息。` });
   let gap = [0], run = 1, best = [1, list[0]];
   for (let i = 1; i < list.length; i++) {
     const g = list[i].day - list[i - 1].day;
@@ -67,15 +70,41 @@ export function tourStops(P, data) {
     run = g === 1 ? run + 1 : 1;
     if (run > best[0]) best = [run, list[i]];
   }
-  if (gap[0] > 7) out.push({ d: gap[1], text: `荒地之後的第一棟樓。在這之前，城市沉默了 ${gap[0]} 天，那幾個街區只長了樹。` });
+  if (gap[0] > 7) out.push({ d: gap[1], text: `在這之前群組安靜了 ${gap[0]} 天，所以那幾個街區只有樹。這天有人開口，群組就活了過來。` });
   const add = (n, f) => { const d = by(n); if (d) out.push({ d, text: f(d) }); };
-  add('相館', (d) => `這一天傳了 ${num(d.type[TYPE.photo])} 張照片，閃光是全城最多。`);
-  add('總機大樓', (d) => `屋頂的紅燈代表有人接通了電話。這天接通 ${d.type[TYPE.callStart]} 次。`);
-  add('不眠塔', (d) => `全城最高，${num(d.n)} 扇窗。${d.late > d.n * 0.3 ? `其中 ${num(d.late)} 扇在凌晨五點前就亮了。` : ''}`);
-  const spark = list.reduce((a, b) => (b.topic[1] > a.topic[1] && b.name !== '不眠塔' ? b : a));
-  if (spark.topic[1] > 3 && !out.some((o) => o.d === spark)) out.push({ d: spark, text: `煙火最多的一天，有 ${spark.topic[1]} 發是因為笑出來。` });
-  out.push({ d: best[1], text: best[1] === list[list.length - 1] ? `最新的一棟樓。到這裡為止，這座城連續 ${num(best[0])} 天沒有熄過燈。` : `連續亮燈紀錄停在這裡，一共 ${num(best[0])} 天。` });
+  add('相館', (d) => `這一天傳了 ${num(d.type[TYPE.photo])} 張照片，是最多的一天。`);
+  add('總機大樓', (d) => `這天開了 ${d.type[TYPE.callStart]} 次群組通話，是最多的一天。屋頂紅燈就是通話。`);
+  add('不眠塔', (d) => `全城最高，一天聊了 ${num(d.n)} 則。${d.late > d.n * 0.3 ? `其中 ${num(d.late)} 則在凌晨五點前。` : ''}`);
+  const spark = list.reduce((a, b) => (b.topic[1] > a.topic[1] && b.role !== '不眠塔' ? b : a));
+  if (spark.topic[1] > 3 && !out.some((o) => o.d === spark)) out.push({ d: spark, text: `笑最多的一天，光是「笑死」「好笑」就出現 ${spark.topic[1]} 次。` });
+  out.push({ d: best[1], text: best[1] === list[list.length - 1] ? `最新的一天。到這裡為止，群組連續 ${num(best[0])} 天每天都有人說話。` : `連續聊天紀錄停在這裡，一共 ${num(best[0])} 天。` });
+return [out[0], ...marks.map((m) => ({ mark: m })), ...out.slice(1)];
+}
+
+const bodyOf = (m) => m.text.replace(/https?:\/\/\S+/g, '').replace(/@\S+/g, '');
+export function countMarks(data, defs) {
+  const out = {};
+  for (const l of defs) for (const m of data.msgs) if (m.type === TYPE.text && l.re.test(bodyOf(m))) { const y = ymd(m.day).y; (out[l.key] ||= {})[y] = (out[l.key][y] || 0) + 1; }
   return out;
+}
+// 決定每座特色建築放哪一年、哪個位置：話題在哪一年佔比高，就蓋在那一年
+export function placeMarks(P, data) {
+  const years = []; for (let y = P.y0; y <= P.y1; y++) years.push(y);
+  const all = LANDMARKS.map((def) => {
+    let by = {}, hits = [];
+    if (data.hasText) data.msgs.forEach((m, i) => { if (m.type === TYPE.text && def.re.test(bodyOf(m))) { hits.push(i); const y = ymd(m.day).y; by[y] = (by[y] || 0) + 1; } }); else by = data.marks?.[def.key] || {};
+    const n = Object.values(by).reduce((a, b) => a + b, 0);
+    const good = hits.map((i) => data.msgs[i].text).filter((t) => t.length >= 2 && t.length <= 22 && !/[〔（＊\n@]/.test(t));
+    const lines = good.length ? Array.from({ length: Math.min(40, good.length) }, (_, i) => good[Math.floor((i * good.length) / Math.min(40, good.length))]) : def.fallback;
+    return { def, n, by, hits, lines, name: def.name, text: def.text(n.toLocaleString('en-US')) };
+  }).filter((m) => m.n >= (m.def.key === 'bottle' ? 3 : 5)).sort((a, b) => b.n - a.n).slice(0, years.length * 8);
+  const total = years.map((y) => P.list.reduce((a, d) => a + (ymd(d.day).y === y ? d.n : 0), 0)), room = years.map(() => Math.min(8, Math.ceil(all.length / years.length)));
+  const score = (m, i) => (m.by[years[i]] || 0) / total[i] / m.n;
+  const picks = []; all.forEach((m) => years.forEach((_, i) => picks.push([score(m, i), m, i]))); picks.sort((a, b) => b[0] - a[0]);
+  const done = new Map(); for (const [, m, i] of picks) if (!done.has(m) && room[i] > 0) { done.set(m, i); room[i]--; }
+  const slot = years.map(() => 0), order = [2, 5, 3, 4, 1, 6, 0, 7];
+  for (const m of all) { const i = done.get(m), s = order[slot[i]++]; m.x = -BW / 2 + Math.floor(s / 2) * (7 + ST) + 1.75 + (s % 2) * 3.5; m.z = P.bankZ(years[i]) + BD / 2 + M + STRIP / 2 - 0.3; m.year = years[i]; }
+  return all;
 }
 
 const tmp = new THREE.Object3D();
@@ -100,8 +129,10 @@ export function buildStatic(P) {
   const slabs = [], trees = [], trunks = [], lamps = [], marks = [];
   for (let y = P.y0; y <= P.y1; y++) {
     const cz = P.bankZ(y);
-    slabs.push({ x: 0, y: -0.36, z: cz, sx: P.W, sy: 0.7, sz: P.D, c: road });
-    slabs.push({ x: 0, y: -0.43, z: cz, sx: P.W + 0.35, sy: 0.7, sz: P.D + 0.35, c: quay });
+    const pz = cz + STRIP / 2;
+    slabs.push({ x: 0, y: -0.36, z: pz, sx: P.W, sy: 0.7, sz: P.D, c: road });
+    slabs.push({ x: 0, y: -0.43, z: pz, sx: P.W + 0.35, sy: 0.7, sz: P.D + 0.35, c: quay });
+    for (let c = 0; c < COLS; c++) { const bx = -BW / 2 + c * (7 + ST) + 3.5, bz = cz + BD / 2 + M + STRIP / 2 - 0.3; slabs.push({ x: bx, y: 0.005, z: bz, sx: 7.3, sy: 0.05, sz: STRIP - 0.5, c: '#cdbfa6' }); for (const s of [-1, 1]) lamps.push({ x: bx + s * 3.55, z: bz + STRIP / 2 - 0.3 }); }
     for (let m = 0; m < 12; m++) {
       const first = Date.UTC(y, m, 1) / 864e5, last = Date.UTC(y, m + 1, 0) / 864e5;
       const bx = -BW / 2 + (m % COLS) * (7 + ST) + 3.5, bz = cz - BD / 2 + Math.floor(m / COLS) * (6 + ST) + 3;
@@ -129,7 +160,7 @@ export function buildStatic(P) {
     if (inner) {
       lanes.push({ x0: x, x1: x, z0: -P.span / 2 + 0.6, z1: P.span / 2 - 0.6 });
       for (let y = P.y0; y < P.y1; y++) {
-        const z = (P.bankZ(y) + P.bankZ(y + 1)) / 2;
+        const z = P.riverZ(y);
         slabs.push({ x, y: -0.07, z, sx: 1.25, sy: 0.14, sz: RIVER + 0.3, c: road });
         for (const s of [-1, 1]) slabs.push({ x: x + s * 0.64, y: 0.05, z, sx: 0.05, sy: 0.14, sz: RIVER + 0.2, c: '#e7e9ec' });
         for (const s of [-1, 1]) slabs.push({ x, y: -0.5, z: z + s * 1.2, sx: 1, sy: 0.8, sz: 0.25, c: quay });

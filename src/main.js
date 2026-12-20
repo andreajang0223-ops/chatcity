@@ -5,9 +5,10 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import demo from '../data/demo.json';
-import { parseLine, unpackDemo, TOPICS, TYPE } from './parse.js';
+import { parseLine, unpackDemo, unpackFull, TOPICS, TYPE } from './parse.js';
 import { LIGHTS } from './lights.js';
-import { plan, buildStatic, buildRoofs, tourStops, dateText, ymd, FLOOR, BASE, PER, WATER } from './city.js';
+import { buildLandmarks } from './landmarks.js';
+import { plan, placeMarks, buildStatic, buildRoofs, tourStops, dateText, ymd, FLOOR, BASE, PER, WATER } from './city.js';
 import * as S from './shaders.js';
 
 const $ = (id) => document.getElementById(id);
@@ -72,16 +73,18 @@ function paintSky(t) {
 }
 
 // ───────── 城市 ─────────
-let data, P, city, winU, wins, mirror, towers, towersM, roofs, stat, cars, boats, bursts, hours, hoursBy, hoursTopic, weeks, laughs, stops;
+const nameOf = (p) => data.people[p].name || LIGHTS[data.people[p].light].name;
+const colorOf = (p) => LIGHTS[data.people[p].light].color;
+let marks = [], lm, data, P, city, winU, wins, mirror, towers, towersM, roofs, stat, cars, boats, bursts, hours, hoursBy, hoursTopic, weeks, laughs, stops;
 const st = { mode: 'clock', clock: 1130, day: 0, play: !calm, sel: null, win: -1, filter: 0, person: -1, topic: -1, query: '', walk: false, tour: -1 };
 const grow = (d) => { const g = clamp((st.day - d) / 5, 0, 1); return 1 - (1 - g) ** 3; };
 const dummy = new THREE.Object3D();
 
 function build(next) {
-  if (city) { scene.remove(city); city.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
-  data = next; P = plan(data); stops = tourStops(P, data);
+  if (city) { scene.remove(city); city.remove(lm.group); city.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); }
+  lm?.dispose(); data = next; P = plan(data); marks = placeMarks(P, data); stops = tourStops(P, marks);
   city = new THREE.Group(); scene.add(city);
-  stat = buildStatic(P); roofs = buildRoofs(P); city.add(stat.group, roofs.group);
+  stat = buildStatic(P); roofs = buildRoofs(P); lm = buildLandmarks(marks); city.add(stat.group, roofs.group, lm.group);
   const box = new THREE.BoxGeometry(1, 1, 1);
   towers = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), P.list.length);
   towers.castShadow = towers.receiveShadow = true; towers.frustumCulled = false;
@@ -117,7 +120,7 @@ function build(next) {
   }
   makeTraffic(links); makeFireworks(); makeMarker();
   const s = sun.shadow.camera, r = Math.max(P.W, P.span) * 0.62; Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 10, far: 200 }); s.updateProjectionMatrix();
-  st.sel = null; st.filter = 0; st.person = st.topic = -1; st.query = '';
+  st.sel = null; st.filter = 0; st.person = st.topic = -1; st.query = ''; st.mark = null; clearBubbles(); pool = null;
   chips(); $('bFind').hidden = !data.hasText; $('find').hidden = true; $('q').value = '';
 }
 
@@ -145,7 +148,7 @@ function makeTraffic(links) {
   const geo = new THREE.BoxGeometry(0.15, 0.085, 0.29), mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), pool.length);
   const head = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.028, 0.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.35, 1) }), pool.length);
   const tail = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.028, 0.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.08, 0.06) }), pool.length);
-  const c = new THREE.Color(); pool.forEach((x, i) => mesh.setColorAt(i, c.set(LIGHTS[data.people[x.p].light].color)));
+  const c = new THREE.Color(); pool.forEach((x, i) => mesh.setColorAt(i, c.set(colorOf(x.p))));
   for (const m of [mesh, head, tail]) { m.frustumCulled = false; city.add(m); }
   cars = { pool, mesh, head, tail };
 
@@ -153,7 +156,7 @@ function makeTraffic(links) {
   const cargo = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.2, 0.26), new THREE.MeshLambertMaterial({ color: '#d1493f' }), nb);
   const lamp = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1.3) }), nb);
   for (const m of [hull, cargo, lamp]) { m.frustumCulled = false; city.add(m); }
-  const rows = []; for (let y = P.y0; y < P.y1; y++) rows.push((P.bankZ(y) + P.bankZ(y + 1)) / 2);
+  const rows = []; for (let y = P.y0; y < P.y1; y++) rows.push(P.riverZ(y));
   rows.push(P.span / 2 + 3, -P.span / 2 - 3);
   boats = { n: nb, hull, cargo, lamp, rows, links, peak: Math.max(...links, 1), k: new Float32Array(nb) };
   cars.max = max;
@@ -173,7 +176,7 @@ function moveTraffic(dt, time) {
   for (let i = 0; i < boats.n; i++) {
     const want = (all ? 0.5 : near(boats.links, st.clock) / boats.peak) > i / boats.n ? 1 : 0;
     boats.k[i] += clamp(want - boats.k[i], -dt, dt);
-    const dir = i % 2 ? 1 : -1, range = P.W + 60, x = (((i * 23.7 + time * (0.8 + (i % 4) * 0.15)) % range) - range / 2) * dir, z = boats.rows[i % 3 < 2 ? 0 : 1 + (i >> 2) % (boats.rows.length - 1)] + dir * 0.9;
+    const dir = i % 2 ? 1 : -1, range = P.W + 60, x = (((i * 23.7 + time * (0.8 + (i % 4) * 0.15)) % range) - range / 2) * dir, z = boats.rows[i % 3 < 2 ? 0 : 1 + ((i >> 2) % (boats.rows.length - 1))] + dir * 0.9;
     const k = boats.k[i] || 1e-5, bob = Math.sin(time * 1.4 + i) * 0.02; dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(k);
     [[boats.hull, 0, 0.06], [boats.cargo, -0.18 * dir, 0.22], [boats.lamp, 0.42 * dir, 0.3]].forEach(([m, o, y]) => { dummy.position.set(x + o, WATER + y + bob, z); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); m.instanceMatrix.needsUpdate = true; });
   }
@@ -190,7 +193,7 @@ function makeFireworks() {
 }
 function launch(i) {
   const m = data.msgs[i], d = P.days.get(m.day), b = bursts.b[bursts.next++ % NB];
-  Object.assign(b, { t: 0, x: d.x, y0: d.h, y: d.h + 1.8 + (i % 7) * 0.25, z: d.z, c: new THREE.Color(LIGHTS[data.people[m.p].light].color), r: 0.8 + (i % 5) * 0.16 });
+  Object.assign(b, { t: 0, x: d.x, y0: d.h, y: d.h + 1.8 + (i % 7) * 0.25, z: d.z, c: new THREE.Color(colorOf(m.p)), r: 0.8 + (i % 5) * 0.16 });
 }
 function moveFireworks(dt, time) {
   if (!bursts.funny.length) return;
@@ -242,7 +245,7 @@ function home(quick) {
   const dir = (tall ? new THREE.Vector3(0.12, 0.6, 0.79) : new THREE.Vector3(0, 0, 1)).normalize();
   const t = Math.tan((38 * Math.PI) / 360), r = tall ? Math.max((P.W * 0.64) / (t * camera.aspect), P.span * 1.1) : Math.max((P.W * 0.72) / (t * camera.aspect), P.span * 1.2);
   const pos = look.clone().addScaledVector(dir, Math.min(r, 128));
-  if (!tall) { look.set(0, 1, -P.span * 0.1); pos.set(P.W * 0.5, P.span * 0.2 + 1, P.span * 0.72); }
+  if (!tall) { look.set(-3.5, 0, P.span * 0.02); pos.set(P.W * 0.24, P.span * 0.25 + 1, P.span * 0.86); }
   if (quick) { camera.position.copy(pos); ctl.target.copy(look); } else flyTo(pos, look, 2);
 }
 function visit(d, close = 1) {
@@ -252,7 +255,7 @@ function visit(d, close = 1) {
 }
 function offsetView() {
   const w = innerWidth, h = innerHeight;
-  if ($('sheet').hidden) { if (!st.walk) camera.setViewOffset(w, h, 0, h * (camera.aspect < 1 ? 0.07 : 0.12), w, h); else camera.clearViewOffset(); } else if (narrow()) camera.setViewOffset(w, h, 0, h * 0.24, w, h); else camera.setViewOffset(w, h, 180, 0, w, h);
+  if ($('sheet').hidden) { if (!st.walk) camera.setViewOffset(w, h, 0, h * (camera.aspect < 1 ? 0.07 : 0.12), w, h); else camera.clearViewOffset(); } else if (narrow()) camera.setViewOffset(w, h, 0, h * 0.24, w, h); else camera.setViewOffset(w, h, 180, h * 0.11, w, h);
 }
 
 // 走在街上
@@ -283,7 +286,8 @@ const ray = new THREE.Raycaster();
 function pick(cx, cy) {
   for (const [ox, oy] of [[0, 0], [0, -9], [9, 0], [-9, 0], [0, 9], [0, -18]]) {
     ray.setFromCamera(new THREE.Vector2(((cx + ox) / innerWidth) * 2 - 1, -((cy + oy) / innerHeight) * 2 + 1), camera);
-    const h = ray.intersectObject(towers)[0]; if (!h) continue;
+    const h = ray.intersectObject(towers)[0], g = ray.intersectObjects(lm.proxies)[0];
+    if (g && (!h || g.distance < h.distance)) return { mark: g.object.userData.item }; if (!h) continue;
     const d = P.list[h.instanceId], n = h.face.normal; let w = -1;
     if (Math.abs(n.y) < 0.5) {
       const s = n.z > 0.5 ? 0 : n.x > 0.5 ? 1 : n.z < -0.5 ? 2 : 3, a = (s * Math.PI) / 2, u = (h.point.x - d.x) * Math.cos(a) - (h.point.z - d.z) * Math.sin(a);
@@ -300,14 +304,14 @@ gl.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY,
 gl.addEventListener('pointermove', (e) => { if (st.walk && walk.drag && down?.id === e.pointerId) { walk.yaw += (e.clientX - walk.drag[0]) * 0.005; walk.pitch = clamp(walk.pitch + (e.clientY - walk.drag[1]) * 0.004, -0.6, 1.35); walk.drag = [e.clientX, e.clientY]; } });
 gl.addEventListener('pointerup', (e) => {
   walk.drag = null;
-  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7) { const h = pick(e.clientX, e.clientY); if (h) { st.tour = -1; open(h.d, h.w, { fly: !st.walk }); } else if (st.sel) closeSheet(); }
+  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 7) { const h = pick(e.clientX, e.clientY); if (h) { st.tour = -1; if (h.mark) openMark(h.mark, { fly: !st.walk }); else open(h.d, h.w, { fly: !st.walk }); } else if (!$('sheet').hidden) closeSheet(); }
   down = null;
 });
 
 // ───────── 一天的內頁 ─────────
 function narrate(m) {
   const t = [];
-  if (m.type === TYPE.photo) t.push('閃了一下'); else if (m.type === TYPE.sticker) t.push('轉了一圈圖案'); else if (m.type === TYPE.file) t.push('放了一段影像'); else if (m.type === TYPE.link) t.push('引一艘船靠岸'); else if (m.type === TYPE.callStart) t.push('接通了電話'); else if (m.type === TYPE.callEnd) t.push('掛上了電話');
+  if (m.type === TYPE.photo) t.push('傳了照片'); else if (m.type === TYPE.sticker) t.push('傳了貼圖'); else if (m.type === TYPE.file) t.push('傳了檔案'); else if (m.type === TYPE.link) t.push('貼了連結'); else if (m.type === TYPE.callStart) t.push('開了群組通話'); else if (m.type === TYPE.callEnd) t.push('結束通話');
   TOPICS.forEach((k, i) => { if (m.topics >> i & 1) t.push(k.verb); });
   return t.join('，');
 }
@@ -317,76 +321,125 @@ function rowsOf(d) {
     const m = data.msgs[d.from + i];
     if (data.hasText) { out.push({ i, n: 1, m, s: m.text }); continue; }
     const s = narrate(m), last = out[out.length - 1];
-    if (!s && last && last.plain && last.m.p === m.p) { last.n++; last.s = `連亮 ${last.n} 扇窗`; } else out.push({ i, n: 1, m, s: s || '亮了一扇窗', plain: !s });
+    if (!s && last && last.plain && last.m.p === m.p) { last.n++; last.s = `說了 ${last.n} 句話`; } else out.push({ i, n: 1, m, s: s || '說了一句話', plain: !s });
   }
   return out;
 }
 let mute = 0;
+function bubbleRow(m, text, i, head) {
+  const b = document.createElement('button'); b.className = 'w'; b.dataset.i = i; b.tabIndex = -1; b.style.setProperty('--c', colorOf(m.p));
+  if (head) { const n = document.createElement('b'); n.textContent = nameOf(m.p); b.append(n); }
+  const s = document.createElement('span'), t = document.createElement('time'); s.textContent = text; t.textContent = hhmm(data.hasText ? m.min : Math.floor(m.min / 10) * 10); b.append(s, t); return b;
+}
+function foot(prev, next, a, b) {
+  const t = st.tour >= 0; $('shPrev').disabled = t ? st.tour === 0 : !prev; $('shNext').disabled = !t && !next;
+  $('shPrev').textContent = t ? '上一站' : a; $('shNext').textContent = !t ? b : st.tour === stops.length - 1 ? '結束導覽' : `下一站（${st.tour + 1}/${stops.length}）`;
+}
+// 特色建築：列出真的講過的話，前後各帶一句，點了跳到那天
+function openMark(m, opt = {}) {
+  st.sel = null; st.mark = m; markChip(); clearBubbles(); frame.visible = beam.visible = false;
+  $('shName').textContent = m.name; $('shDate').textContent = m.hits.length ? `${dateText(data.msgs[m.hits[0]].day).split('，')[0]}第一次提到` : `位在 ${m.year} 年的區`; $('shText').textContent = m.text; $('shBar').hidden = true;
+  const list = $('shList'), rows = []; let lastDay = -1, lastI = -9, lastP = -1;
+  const step = Math.max(1, m.hits.length / 120), pickd = m.hits.length ? Array.from({ length: Math.min(120, m.hits.length) }, (_, i) => m.hits[Math.floor(i * step)]) : [];
+  for (const h of pickd) for (let i = Math.max(h - 1, lastI + 1); i <= h + 1; i++) {
+    const x = data.msgs[i]; if (!x || x.day !== data.msgs[h].day) continue;
+    if (x.day !== lastDay || i > lastI + 1) { if (x.day !== lastDay || i > lastI + 8) { const s = document.createElement('div'); s.className = 'w day'; s.textContent = x.day !== lastDay ? dateText(x.day) : '⋯'; rows.push(s); } lastP = -1; }
+    const r = bubbleRow(x, x.text, i, x.p !== lastP); if (i === h) r.classList.add('on'); rows.push(r); lastDay = x.day; lastI = i; lastP = x.p;
+  }
+  if (!rows.length) { const s = document.createElement('div'); s.className = 'w day'; s.textContent = '這個版本不含對話原文。按右上角「匯入」選你的 LINE 匯出檔，就能讀到。'; rows.push(s); }
+  list.replaceChildren(...rows); list.scrollTop = 0;
+  const k = marks.indexOf(m); foot(k > 0, k < marks.length - 1, '上一座', '下一座');
+  $('sheet').hidden = false; document.body.classList.add('open'); $('note').hidden = true; offsetView();
+  if (opt.fly !== false) { const r = camera.aspect < 1 ? 15.5 : 9, look = new THREE.Vector3(m.x, 1.45, m.z); flyTo(new THREE.Vector3(m.x + r * 0.3, r * 0.42 + 0.6, m.z + r * 0.86), look, 1.5); }
+}
+
+// 對話泡泡：時鐘走到的那一刻，真的有人說過的話，從那扇窗冒出來
+let pool = null, bubs = [], bubWait = 0.4;
+const bubBox = $('bubbles'), v3 = new THREE.Vector3();
+function clearBubbles() { bubs.forEach((b) => b.el.remove()); bubs = []; }
+function moveBubbles(dt) {
+  if (!data.hasText || !$('sheet').hidden) return;
+  if (!pool) { pool = Array.from({ length: 144 }, () => []); data.msgs.forEach((m, i) => { if (m.type === TYPE.text && m.text.length > 3 && m.text.length < 34 && !/[〔＊\n]|^（|^\[|通話已|^(@\S+\s*)+$/.test(m.text)) pool[Math.floor(m.min / 10)].push(i); }); }
+  const w = innerWidth, h = innerHeight, max = narrow() ? 3 : 6, lo = h - (narrow() ? 215 : 190);
+  bubs = bubs.filter((b) => { b.t += dt; if (b.t > 4.6) { b.el.remove(); return false; } b.el.style.opacity = b.t > 4.2 ? 0 : 1; return true; });
+  const place = (b) => { v3.set(b.x, b.y, b.z).project(camera); b.sx = ((v3.x + 1) / 2) * w; b.sy = ((1 - v3.y) / 2) * h; return v3.z < 1 && b.sx > 4 && b.sx + (b.w || 150) < w - 4 && b.sy - (b.h || 50) > 70 && b.sy < lo; };
+  bubs.forEach((b) => { const ok = place(b); b.el.style.visibility = ok ? '' : 'hidden'; b.el.style.transform = `translate(${b.sx}px,${b.sy - b.h - 8}px)`; });
+  bubWait -= dt; if (bubWait > 0 || bubs.length >= max || st.mode === 'history') return; bubWait = 0.25;
+  const src = st.mode === 'clock' ? pool[Math.floor(st.clock / 10) % 144] : pool[Math.floor(Math.random() * 144)]; if (!src.length) return;
+  for (let k = 0; k < 14; k++) {
+    const i = src[Math.floor(Math.random() * src.length)], m = data.msgs[i]; if (st.filter === 1 && m.p !== st.person) continue; if (st.filter === 2 && !wins.geometry.attributes.aHit.array[i]) continue;
+    const d = P.days.get(m.day), b = { t: 0, x: d.x, y: d.h + 0.1, z: d.z, w: 190, h: 56 }; if (!place(b)) continue;
+    if (bubs.some((o) => Math.abs(o.sx - b.sx) < 215 && Math.abs(o.sy - b.sy) < 76)) continue;
+    const el = document.createElement('div'), n = document.createElement('b'); el.className = 'bub'; n.textContent = nameOf(m.p); el.style.setProperty('--c', colorOf(m.p)); el.append(n, m.text); bubBox.append(el);
+    b.el = el; b.w = el.offsetWidth; b.h = el.offsetHeight; el.style.transform = `translate(${b.sx}px,${b.sy - b.h - 8}px)`; bubs.push(b); break;
+  }
+}
 function open(d, w = -1, opt = {}) {
-  st.sel = d;
+  st.sel = d; st.mark = null; clearBubbles();
   if (grow(d.day) < 1 && st.mode === 'history') { st.day = d.day + 6; st.play = false; }
-  $('shName').textContent = d.name; $('shDate').textContent = `${dateText(d.day)}，${fmt(d.n)} 扇窗`;
+  $('shName').textContent = d.name; $('shDate').textContent = `${dateText(d.day)}，${fmt(d.n)} 則`;
   const rank = d.by.map((n, p) => [n, p]).filter((x) => x[0]).sort((a, b) => b[0] - a[0]);
-  const kind = d.kind >= 0 ? `這天的${TOPICS[d.kind].name}比平常多。` : '';
-  $('shText').textContent = opt.text || `${LIGHTS[data.people[rank[0][1]].light].name}最亮，佔 ${Math.round((rank[0][0] / d.n) * 100)}%。${kind}`;
-  $('shBar').replaceChildren(...rank.map(([n, p]) => { const i = document.createElement('i'); i.style.cssText = `flex:${n};--c:${LIGHTS[data.people[p].light].color}`; return i; }));
+  const kind = d.kind >= 0 ? `這天特別常${TOPICS[d.kind].verb}。` : '';
+  $('shText').textContent = opt.text || `${nameOf(rank[0][1])}話最多，佔 ${Math.round((rank[0][0] / d.n) * 100)}%。${kind}`;
+  $('shBar').replaceChildren(...rank.map(([n, p]) => { const i = document.createElement('i'); i.style.cssText = `flex:${n};--c:${colorOf(p)}`; return i; }));
+  $('shBar').hidden = false;
   const rows = rowsOf(d), list = $('shList');
-  list.replaceChildren(...rows.map((r) => {
-    const b = document.createElement('button'); b.className = 'w'; b.dataset.i = r.i; b.dataset.n = r.n; b.tabIndex = -1;
-    const l = LIGHTS[data.people[r.m.p].light]; b.style.setProperty('--c', l.color);
-    const t = document.createElement('time'); t.textContent = hhmm(data.hasText ? r.m.min : Math.floor(r.m.min / 10) * 10);
-    const s = document.createElement('span'), n = document.createElement('b'); n.textContent = l.name; s.append(n, r.s);
-    b.append(t, document.createElement('i'), s); return b;
-  }));
-  const k = P.list.indexOf(d); $('shPrev').disabled = st.tour < 0 ? k === 0 : st.tour === 0; $('shNext').disabled = st.tour < 0 && k === P.list.length - 1;
-  $('shPrev').textContent = st.tour < 0 ? '前一棟' : '上一站'; $('shNext').textContent = st.tour < 0 ? '後一棟' : st.tour === stops.length - 1 ? '結束導覽' : '下一站';
+  let last = -1;
+  list.replaceChildren(...rows.map((r) => { const b = bubbleRow(r.m, r.s, r.i, r.m.p !== last); b.dataset.n = r.n; last = r.m.p; return b; }));
+  const k = P.list.indexOf(d);
+  foot(k > 0, k < P.list.length - 1, '前一天', '後一天');
   $('sheet').hidden = false; document.body.classList.add('open'); $('note').hidden = true; offsetView();
   list.scrollTop = 0; beam.visible = true; beam.scale.y = 14; beam.position.set(d.x, d.h + 7, d.z);
   if (w >= 0) choose(w, true); else choose(0);
   if (opt.fly !== false) visit(d);
 }
 function choose(i, scroll) {
-  const list = $('shList'), el = [...list.children].find((b) => +b.dataset.i <= i && i < +b.dataset.i + +b.dataset.n); if (!el) return;
+  const list = $('shList'), el = st.sel && [...list.children].find((b) => +b.dataset.i <= i && i < +b.dataset.i + +b.dataset.n); if (!el) return;
   list.querySelector('.on')?.classList.remove('on'); el.classList.add('on'); markWindow(i);
   if (scroll) { mute = performance.now() + 300; list.scrollTop = el.offsetTop - list.clientHeight * 0.35; }
 }
 // 捲動對話，亮框就沿著樓往上爬
 $('shList').addEventListener('scroll', () => {
-  if (performance.now() < mute) return; const l = $('shList'), max = l.scrollHeight - l.clientHeight; if (max < 4) return;
+  if (performance.now() < mute) return; const l = $('shList'); if (!st.sel) return; const max = l.scrollHeight - l.clientHeight; if (max < 4) return;
   const y = l.scrollTop + (l.scrollTop / max) * (l.clientHeight - 10) + 5; let a = 0, b = l.children.length - 1;
   while (a < b) { const m = (a + b + 1) >> 1; if (l.children[m].offsetTop <= y) a = m; else b = m - 1; }
   choose(+l.children[a].dataset.i);
 }, { passive: true });
-$('shList').addEventListener('click', (e) => { const b = e.target.closest('.w'); if (b) choose(+b.dataset.i); });
-function closeSheet() { st.sel = null; st.tour = -1; $('sheet').hidden = true; document.body.classList.remove('open'); beam.visible = frame.visible = false; offsetView(); }
+$('shList').addEventListener('click', (e) => { const b = e.target.closest('.w'); if (!b || !b.dataset.i) return; if (st.mark) { const i = +b.dataset.i, d = P.days.get(data.msgs[i].day); st.tour = -1; open(d, i - d.from); } else choose(+b.dataset.i); });
+function closeSheet() { st.sel = null; st.mark = null; markChip(); st.tour = -1; $('sheet').hidden = true; document.body.classList.remove('open'); beam.visible = frame.visible = false; offsetView(); }
 $('shClose').onclick = () => { closeSheet(); if (!st.walk) home(); };
-const tourGo = (i) => { st.tour = i; const s = stops[i]; open(s.d, -1, { text: s.text }); };
-const hop = (k) => { if (st.tour >= 0) { const i = st.tour + k; if (i >= stops.length) { closeSheet(); home(); } else tourGo(Math.max(i, 0)); } else { const d = P.list[P.list.indexOf(st.sel) + k]; if (d) open(d); } };
+const tourGo = (i) => { st.tour = i; const s = stops[i]; if (s.mark) openMark(s.mark); else open(s.d, -1, { text: s.text }); };
+const hop = (k) => { if (st.tour >= 0) { const i = st.tour + k; if (i >= stops.length) { closeSheet(); home(); } else tourGo(Math.max(i, 0)); } else if (st.mark) { const i = marks.indexOf(st.mark) + k; if (marks[i]) openMark(marks[i]); } else { const d = P.list[P.list.indexOf(st.sel) + k]; if (d) open(d); } };
 $('shPrev').onclick = () => hop(-1); $('shNext').onclick = () => hop(1);
 
 // ───────── 篩選、搜尋 ─────────
 function say(t, ms) { const n = $('note'); n.textContent = t; n.hidden = !t; clearTimeout(say.t); if (ms) say.t = setTimeout(() => { n.hidden = true; }, ms); }
+let tabs = {}, tab = 'marks';
+function showTab(t) { tab = t; document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === t)); $('chips').replaceChildren(...(tabs[t] || [])); $('chips').scrollLeft = 0; }
+document.querySelectorAll('#tabs button').forEach((b) => { b.onclick = () => { if (st.filter) { setFilter(null, 0); } showTab(b.dataset.tab); }; });
+function markChip() { (tabs.marks || []).forEach((b) => b.setAttribute('aria-pressed', b._m === st.mark)); }
 function chips() {
   const tot = data.people.map(() => 0); data.msgs.forEach((m) => tot[m.p]++);
   const mk = (cls, name, color, fn) => { const b = document.createElement('button'); b.className = cls; b.setAttribute('aria-pressed', 'false'); if (color) b.style.setProperty('--c', color); b.append(document.createElement('i'), name); b.onclick = () => fn(b); return b; };
-  const ppl = tot.map((n, p) => [n, p]).sort((a, b) => b[0] - a[0]).map(([n, p]) => { const l = LIGHTS[data.people[p].light]; return mk('', l.name, l.color, (b) => setFilter(b, 1, p, `${l.name}，${l.line}。亮過 ${fmt(n)} 扇窗。`)); });
-  const tps = TOPICS.map((t, k) => mk('t', t.name, '', (b) => { const hit = mark((m) => m.topics >> k & 1); setFilter(b, 2, k, `${t.name}，${t.plain}的時候。一共 ${fmt(hit)} 扇窗。`); }));
-  $('chips').replaceChildren(...ppl, document.createElement('hr'), ...tps);
+  const ppl = tot.map((n, p) => [n, p]).sort((a, b) => b[0] - a[0]).map(([n, p]) => { const l = LIGHTS[data.people[p].light]; return mk('', nameOf(p), l.color, (b) => setFilter(b, 1, p, `${nameOf(p)}：${l.line}，共 ${fmt(n)} 則。`)); });
+  const tps = TOPICS.map((t, k) => mk('t', t.name, '', (b) => { const hit = mark((m) => m.topics >> k & 1); setFilter(b, 2, k, `${t.name}：一共 ${fmt(hit)} 則。`); }));
+  const lms = marks.map((m) => { const b = mk('m', m.name, '#0a6a48', () => { st.tour = -1; if (st.walk) setWalk(false); openMark(m); }); b._m = m; return b; });
+  tabs = { marks: lms, people: ppl, topics: tps }; showTab(tab);
 }
 function mark(f) { const a = wins.geometry.attributes.aHit; let n = 0; data.msgs.forEach((m, i) => { const h = f(m) ? 1 : 0; a.array[i] = h; n += h; }); a.needsUpdate = true; return n; }
 function setFilter(b, mode, who, text) {
-  const on = b?.getAttribute('aria-pressed') !== 'true';
+  const on = mode && b?.getAttribute('aria-pressed') !== 'true';
   document.querySelectorAll('#chips button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
   st.filter = on ? mode : 0; st.person = on && mode === 1 ? who : -1; st.topic = on && mode === 2 ? who : -1; if (b && on) b.setAttribute('aria-pressed', 'true');
   winU.uFilter.value = st.filter; winU.uPerson.value = st.person; say(on ? text : ''); drawScrub();
 }
 $('bFind').onclick = () => { const f = $('find'); f.hidden = !f.hidden; if (!f.hidden) $('q').focus(); else if (st.query) { st.query = ''; $('q').value = ''; setFilter(null, 0); say(''); } };
 let hits = [], hitAt = -1;
-$('nextHit').onclick = () => { if (!hits.length) return; hitAt = (hitAt + 1) % hits.length; const i = hits[hitAt], d = P.days.get(data.msgs[i].day); st.tour = -1; open(d, i - d.from, { text: `「${st.query}」第 ${fmt(hitAt + 1)} 扇，共 ${fmt(hits.length)} 扇。` }); };
+$('nextHit').onclick = () => { if (!hits.length) return; hitAt = (hitAt + 1) % hits.length; const i = hits[hitAt], d = P.days.get(data.msgs[i].day); st.tour = -1; open(d, i - d.from, { text: `「${st.query}」第 ${fmt(hitAt + 1)} 則，共 ${fmt(hits.length)} 則。` }); };
 $('find').onsubmit = (e) => {
   e.preventDefault(); const q = $('q').value.trim().toLowerCase(); st.query = q; $('q').blur(); hits = []; hitAt = -1; $('nextHit').hidden = true;
   if (!q) { document.querySelectorAll('#chips button').forEach((x) => x.setAttribute('aria-pressed', 'false')); st.filter = winU.uFilter.value = 0; say(''); return; }
-  const n = mark((m) => m.text.toLowerCase().includes(q)); data.msgs.forEach((m, i) => { if (m.text.toLowerCase().includes(q)) hits.push(i); }); $('nextHit').hidden = !n; setFilter(null, 2, -1, n ? `「${q}」點亮 ${fmt(n)} 扇窗` : `沒有窗說過「${q}」，換個詞試試`);
+  const n = mark((m) => m.text.toLowerCase().includes(q)); data.msgs.forEach((m, i) => { if (m.text.toLowerCase().includes(q)) hits.push(i); }); $('nextHit').hidden = !n; setFilter(null, 2, -1, n ? `「${q}」出現在 ${fmt(n)} 則訊息，已在城市裡點亮` : `沒有人說過「${q}」，換個詞試試`);
 };
 
 // ───────── 時間軸 ─────────
@@ -397,7 +450,7 @@ function drawScrub() {
   sk.setTransform(r, 0, 0, r, 0, 0); sk.clearRect(0, 0, w, h);
   const hist = st.mode === 'history', A = hist ? weeks : hours, B = hist || !st.filter ? null : st.person >= 0 ? hoursBy[st.person] : st.topic >= 0 ? hoursTopic[st.topic] : null;
   const f = hist ? (st.day - P.start) / (P.end - P.start + 6) : st.clock / 1440, bh = h - 15, src = B || A, max = Math.max(...src), bw = w / src.length;
-  const col = B && st.person >= 0 ? LIGHTS[data.people[st.person].light].color : '#ffffff';
+  const col = B && st.person >= 0 ? colorOf(st.person) : '#ffffff';
   for (let i = 0; i < src.length; i++) { const v = Math.max((src[i] / max) * bh, 1), past = (i + 0.5) / src.length <= f; sk.globalAlpha = st.mode === 'all' ? 0.8 : hist ? (past ? 0.95 : 0.3) : 0.35 + 0.6 * Math.exp(-((((f - (i + 0.5) / src.length + 1) % 1) * 24) / 2.2)); sk.fillStyle = col; sk.fillRect(i * bw, bh - v, Math.max(bw - 0.8, 0.8), v); }
   sk.globalAlpha = 0.85; sk.fillStyle = '#fff'; sk.font = '11px system-ui,sans-serif'; sk.textBaseline = 'alphabetic';
   if (hist) { let last = -99; for (let y = P.y0; y <= P.y1; y++) for (let m = 0; m < 12; m += 3) { const x = ((Date.UTC(y, m, 1) / 864e5 - P.start) / (P.end - P.start)) * w; if (x >= 0 && x < w - 30 && x - last > 44) { sk.fillText(m ? `${m + 1} 月` : `${y}`, x, h - 2); last = x; } } } else for (const t of [0, 6, 12, 18]) sk.fillText(`${t} 點`, (t / 24) * w + 1, h - 2);
@@ -405,20 +458,20 @@ function drawScrub() {
 }
 function label() {
   const o = $('now'), s = document.createElement('small');
-  if (st.mode === 'clock') { const t = hhmm(Math.floor(st.clock / 5) * 5); if (o.dataset.k === t) return; o.dataset.k = t; s.textContent = `這一小時 ${fmt(hourCount(st.clock))} 扇窗`; o.replaceChildren(t, s); } else if (st.mode === 'history') {
-    const n = Math.min(Math.floor(st.day), P.end), k = 'd' + n; if (o.dataset.k === k) return; o.dataset.k = k; const t = ymd(Math.max(n, P.start)); let c = 0; for (const d of P.list) if (d.day <= n) c += d.n; s.textContent = `${fmt(c)} 扇窗`; o.replaceChildren(`${t.y}.${t.m + 1}.${t.d}`, s);
-  } else { if (o.dataset.k === 'all') return; o.dataset.k = 'all'; s.textContent = `${fmt(P.list.length)} 棟樓`; o.replaceChildren(`${fmt(data.msgs.length)} 扇窗`, s); }
+  if (st.mode === 'clock') { const t = hhmm(Math.floor(st.clock / 5) * 5); if (o.dataset.k === t) return; o.dataset.k = t; s.textContent = `這個鐘點共 ${fmt(hourCount(st.clock))} 則`; o.replaceChildren(t, s); } else if (st.mode === 'history') {
+    const n = Math.min(Math.floor(st.day), P.end), k = 'd' + n; if (o.dataset.k === k) return; o.dataset.k = k; const t = ymd(Math.max(n, P.start)); let c = 0; for (const d of P.list) if (d.day <= n) c += d.n; s.textContent = `累計 ${fmt(c)} 則`; o.replaceChildren(`${t.y}.${t.m + 1}.${t.d}`, s);
+  } else { if (o.dataset.k === 'all') return; o.dataset.k = 'all'; s.textContent = `${fmt(P.list.length)} 天`; o.replaceChildren(`${fmt(data.msgs.length)} 則`, s); }
   scrub.setAttribute('aria-valuemax', st.mode === 'history' ? P.end - P.start : 1439); scrub.setAttribute('aria-valuenow', Math.round(st.mode === 'history' ? st.day - P.start : st.clock)); scrub.setAttribute('aria-valuetext', o.textContent);
 }
 const hourCount = (t) => { const h = Math.floor(t / 60) % 24; let n = 0; for (let i = 0; i < 6; i++) n += hours[h * 6 + i]; return n; };
 function setMode(m) {
-  st.mode = m; document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  st.mode = m; document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
   if (m === 'history') { if (st.day > P.end) st.day = P.start - 1; st.play = !calm; } else st.day = P.end + 6;
   if (m === 'clock' && !calm) st.play = true;
   $('play').hidden = m === 'all'; ui();
 }
 function ui() { $('play').classList.toggle('on', st.play); label(); drawScrub(); }
-document.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
+document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
 $('play').onclick = () => { st.play = !st.play; if (st.mode === 'history' && st.play && st.day > P.end) st.day = P.start - 1; ui(); };
 const seek = (e) => { const b = scrub.getBoundingClientRect(), f = clamp((e.clientX - b.left) / b.width, 0, 0.9999); if (st.mode === 'all') setMode('clock'); if (st.mode === 'clock') st.clock = f * 1440; else st.day = P.start + f * (P.end - P.start + 6); st.play = false; ui(); };
 scrub.addEventListener('pointerdown', (e) => { scrub.setPointerCapture(e.pointerId); seek(e); });
@@ -428,13 +481,14 @@ scrub.addEventListener('keydown', (e) => { const k = { ArrowRight: 1, ArrowLeft:
 // ───────── 工具列、匯入 ─────────
 $('bTour').onclick = () => { if (st.walk) setWalk(false); setMode('all'); tourGo(0); };
 $('bWalk').onclick = () => setWalk(!st.walk);
-$('bLoad').onclick = () => { $('dlgErr').textContent = ''; $('dlgDemo').hidden = !data.hasText; $('dlg').showModal(); };
+$('bLoad').onclick = () => { $('dlgErr').textContent = ''; $('dlgDemo').hidden = !imported; $('dlg').showModal(); };
 $('dlgClose').onclick = () => $('dlg').close();
 $('dlgPick').onclick = () => $('file').click();
-$('dlgDemo').onclick = () => { $('dlg').close(); start(unpackDemo(demo)); };
+$('dlgDemo').onclick = () => { $('dlg').close(); imported = false; start(base()); };
 $('file').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) load(f); };
+let imported = false;
 async function load(f) {
-  try { const d = parseLine(await f.text()); if ($('dlg').open) $('dlg').close(); start(d); say(`讀到 ${fmt(d.msgs.length)} 則訊息。點任何一扇窗，就能讀到那句話。`, 6000); } catch (err) {
+  try { const d = parseLine(await f.text()); if ($('dlg').open) $('dlg').close(); imported = true; start(d); say(`讀到 ${fmt(d.msgs.length)} 則訊息。點任何一棟樓，就能讀到那天的對話。`, 6000); } catch (err) {
     console.error(err); $('dlgErr').textContent = '這個檔案裡找不到 LINE 的聊天記錄。請選 LINE 匯出的原始 .txt 檔。'; if (!$('dlg').open) $('dlg').showModal();
   }
 }
@@ -465,7 +519,7 @@ function step(dt) {
   roofs.red.color.setRGB(0.6 + (calm ? 1 : Math.max(0, Math.sin(time * 2.6))) * 2.4, 0.05, 0.04);
   const fogN = Math.max(60, camera.position.distanceTo(ctl.target) * 1.35); scene.fog.near = winU.uFogN.value = fogN; scene.fog.far = winU.uFogF.value = fogN * 2.6;
   if (beam.visible) beam.scale.x = beam.scale.z = Math.max(0.12, camera.position.distanceTo(beam.position) * 0.022);
-  growCity(); moveTraffic(calm ? 0 : dt, time); moveFireworks(dt, time);
+  growCity(); lm.update(calm ? 0 : time); moveBubbles(dt); moveTraffic(calm ? 0 : dt, time); moveFireworks(dt, time);
   if (tick % 8 === 1) renderer.shadowMap.needsUpdate = true;
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.secs); const e = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2; camera.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.l0, fly.l1, e); camera.lookAt(ctl.target); if (fly.t >= 1) fly = null; } else if (st.walk) stepWalk(dt); else ctl.update();
   if (st.play && tick % 4 === 0) { label(); drawScrub(); }
@@ -474,8 +528,15 @@ function start(d) {
   if (st.walk) { st.walk = false; $('bWalk').setAttribute('aria-pressed', false); ctl.enabled = true; $('stick').hidden = true; camera.fov = 38; }
   $('sheet').hidden = true; document.body.classList.remove('open'); lastGrow = NaN; build(d); st.day = P.end + 6; say(''); fly = null; resize(); home(true); setMode('clock'); if (calm) st.clock = 1380;
 }
-start(unpackDemo(demo));
-window.chatcity = { st, step, render: () => composer.render(), open, tourGo, setWalk, load: (t) => start(parseLine(t)), P: () => P, camera, ctl, launch, get bursts() { return bursts; } };
+const full = $('full');
+async function readFull() {
+  const bytes = Uint8Array.from(atob(full.textContent), (c) => c.charCodeAt(0)); full.remove();
+  return unpackFull(JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()));
+}
+let base = () => unpackDemo(demo);
+if (full) { const d = await readFull(); base = () => d; }
+start(base());
+window.chatcity = { st, get marks() { return marks; }, openMark, showTab, step, render: () => composer.render(), open, tourGo, setWalk, load: (t) => start(parseLine(t)), P: () => P, camera, ctl, launch, get bursts() { return bursts; } };
 if (!still) {
   let prev = performance.now(), slow = 0;
   const loop = (t) => {
