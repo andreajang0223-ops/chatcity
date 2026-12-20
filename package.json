@@ -1,0 +1,13 @@
+{
+  "name": "chatcity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "把 LINE 群組聊天記錄長成一座 3D 城市",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "anonymize": "node tools/anonymize.mjs"
+  },
+  "dependencies": { "three": "0.187.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16213f">
+<title>聊天城</title>
+<meta name="description" content="把 LINE 群組聊天記錄長成一座 3D 城市：一天是一棟樓，一則訊息是一扇窗。">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="gl" aria-label="由聊天記錄長成的 3D 城市。拖曳旋轉，點一棟樓看那一天。"></canvas>
+<header>
+  <h1 class="sign"><b>聊天城</b><span>Chat City</span></h1>
+  <nav aria-label="城市工具">
+    <button id="bTour">導覽</button>
+    <button id="bWalk" aria-pressed="false">走路</button>
+    <button id="bFind" hidden>搜尋</button>
+    <button id="bLoad">匯入</button>
+  </nav>
+</header>
+<form id="find" hidden>
+  <input id="q" type="search" placeholder="輸入一個詞，看哪些窗亮" aria-label="搜尋聊天內容" autocomplete="off">
+  <button type="submit">點亮</button><button type="button" id="nextHit" hidden>下一扇</button>
+</form>
+<p id="note" role="status" hidden></p>
+<aside id="sheet" hidden aria-label="這一天">
+  <div class="sh-head">
+    <div><h2 id="shName"></h2><p id="shDate"></p></div>
+    <button id="shClose" aria-label="關閉">×</button>
+  </div>
+  <p id="shText"></p>
+  <div id="shBar" aria-hidden="true"></div>
+  <div id="shList" tabindex="0" aria-label="這一天的窗，由下往上"></div>
+  <div class="sh-foot"><button id="shPrev">前一天</button><button id="shNext">後一天</button></div>
+</aside>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<footer id="dock">
+  <div class="row">
+    <button id="play" aria-label="播放或暫停"></button>
+    <output id="now"></output>
+    <div class="seg" role="group" aria-label="時間尺度">
+      <button data-mode="clock" aria-pressed="true">一天</button>
+      <button data-mode="history" aria-pressed="false">歷史</button>
+      <button data-mode="all" aria-pressed="false">全亮</button>
+    </div>
+  </div>
+  <canvas id="scrub" tabindex="0" role="slider" aria-label="時間" aria-valuemin="0"></canvas>
+  <div class="row chips">
+    <div id="chips" role="group" aria-label="只看某一種光或現象"></div>
+  </div>
+</footer>
+<dialog id="dlg">
+  <h2>匯入你的聊天記錄</h2>
+  <p>在 LINE 群組的選單選「其他設定」，再選「傳送聊天記錄」，會得到一個 .txt 檔。</p>
+  <p>檔案只在這台裝置上讀取，不會上傳。群組成員的名字會換成光的名字，但訊息內文會照原樣顯示。</p>
+  <p id="dlgErr" role="alert"></p>
+  <div class="row">
+    <button id="dlgPick" class="main">選擇 .txt 檔</button>
+    <button id="dlgDemo" hidden>回到內建城市</button>
+    <button id="dlgClose">取消</button>
+  </div>
+  <input id="file" type="file" accept=".txt,text/plain" hidden>
+</dialog>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

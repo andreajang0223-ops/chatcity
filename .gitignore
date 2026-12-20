@@ -1,0 +1,4 @@
+node_modules/
+# LINE 匯出的原始對話不進 repo
+*.txt
+/private/
