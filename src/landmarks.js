@@ -209,7 +209,7 @@ const SHAPES = {
   },
   station(k) {
     k.box(0, 0.12, -1.1, 3.1, 0.18, 1.1, '#c3cad5'); k.box(0, 0.22, -0.62, 3.1, 0.02, 0.08, '#ffd23c'); k.box(0, 1.45, -1.2, 3.1, 0.08, 1.3, '#f4f6f8', { rx: 0.06 }); for (const x of [-1.3, 0, 1.3]) k.cyl(x, 0.8, -1.4, 0.09, 1.3, 0.09, '#8a93a5'); for (const z of [-0.25, 0.25]) k.box(0, 0.07, z, 3.2, 0.04, 0.05, '#6f7890'); for (let i = 0; i < 14; i++) k.box(-1.5 + i * 0.23, 0.04, 0, 0.09, 0.03, 0.75, '#6b5a4c');
-    const tr = (dx, y, a, b, d, c, em = 0.15, kind = 'box', z = 0) => k.anim(kind, c, em, (m, t) => { const u = (t * 0.11) % 1, p = u < 0.35 ? -4.5 + (1 - (1 - u / 0.35) ** 2) * 4.5 : u < 0.6 ? 0 : ((u - 0.6) / 0.4) ** 2 * 4.5, f = clampv(1.55 - Math.abs(p + dx), 0, a / 2) / (a / 2); m.position.set(p + dx, y, z); m.scale.set(a * (Math.abs(p + dx) > 1.6 ? 0 : Math.max(f, 0.02)), b, d); }); const clampv = (v, a, b) => Math.min(b, Math.max(a, v));
+    const tr = (dx, y, a, b, d, c, em = 0.15, kind = 'box', z = 0) => k.anim(kind, c, em, (m, t) => { const u = (t * 0.11) % 1, p = u < 0.35 ? -4.5 + (1 - (1 - u / 0.35) ** 2) * 4.5 : u < 0.6 ? 0 : ((u - 0.6) / 0.4) ** 2 * 4.5, f = Math.min(1, (1.6 - Math.abs(p + dx)) / (a / 2)); m.position.set(p + dx, y, z); m.scale.set(f > 0.05 ? a * f : 0, b, d); });
     for (const dx of [-0.75, 0.1]) { tr(dx, 0.52, 0.8, 0.62, 0.62, '#ffffff'); tr(dx, 0.36, 0.81, 0.1, 0.64, '#ff7a1a', 0.4); tr(dx, 0.64, 0.66, 0.16, 0.65, '#20304f', 0.2); } tr(0.8, 0.46, 0.75, 0.5, 0.6, '#ffffff', 0.15, 'ball'); tr(0.95, 0.58, 0.34, 0.2, 0.45, '#20304f', 0.1, 'ball');
     k.box(-0.9, 0.6, 1.25, 1.2, 0.6, 0.5, '#2f9a6a'); k.box(-0.9, 0.7, 1.51, 1.1, 0.26, 0.02, '#cfe8ff', { glow: 0.7 }); for (const x of [-1.2, -0.6]) k.cyl(x, 0.26, 1.46, 0.28, 0.08, 0.28, '#23262f', { rx: Math.PI / 2 }); k.box(0.9, 0.5, 1.3, 0.1, 0.9, 0.1, '#8a93a5'); k.box(0.9, 1.02, 1.3, 0.9, 0.3, 0.08, '#16213f'); k.box(0.9, 1.02, 1.35, 0.75, 0.1, 0.02, '#ffb02e', { glow: 1.2 }); for (const [x, c] of [[-1.1, '#e23d4e'], [0.5, '#3b73d8'], [1.1, '#f2b92e']]) { k.cyl(x, 0.4, -0.95, 0.15, 0.36, 0.15, c); k.ball(x, 0.66, -0.95, 0.18, 0.18, 0.18, '#f0cba8'); }
   },
@@ -261,7 +261,9 @@ export function buildLandmarks(items) {
     k.led = (x, y, z, sx, sy, sz, c) => leds.push({ x: X + x, y: Y + y, z: Z + z, sx, sy, sz, c: new THREE.Color(c), p: R(0, 9), v: R(1, 5) });
     k.anim = (kind, color, em, fn, soft) => {
       const mat = soft ? new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.2, depthWrite: false }) : em > 1 ? new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(em) }) : new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: em * 0.5, side: kind === 'feather' ? THREE.DoubleSide : THREE.FrontSide });
-      const m = new THREE.Mesh(G[kind], mat), holder = new THREE.Group(); holder.position.set(X, Y, Z); holder.add(m); m.castShadow = !soft; group.add(holder); anims.push((t, e) => fn(m, t, e)); fn(m, 0, { clock: 0 });
+      const m = new THREE.Mesh(G[kind], mat), holder = new THREE.Group(); holder.position.set(X, Y, Z); holder.add(m); m.castShadow = !soft; group.add(holder); // 任一軸壓到 0 會讓法線變成無效值，手機上會整片變黑，所以直接藏起來
+      const run = (t, e) => { fn(m, t, e); m.visible = Math.min(Math.abs(m.scale.x), Math.abs(m.scale.y), Math.abs(m.scale.z)) > 1e-3; };
+      anims.push(run); run(0, { clock: 0 });
     };
     k.screen = (x, y, z, w, h, o) => {
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round((512 * h) / w); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;

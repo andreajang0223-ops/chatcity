@@ -50,10 +50,10 @@ uniform vec3 uTop,uHor,uSun,uGlow; uniform float uNight; varying vec3 vP;
 float h(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){
   vec3 d=normalize(vP); float y=max(d.y,0.);
-  vec3 c=mix(uHor,uTop,pow(y,.48));
+  vec3 c=mix(uHor,uTop,pow(max(y,1e-4),.48));
   float s=max(dot(d,uSun),0.);
   c+=uGlow*(pow(s,6.)*.35+pow(s,90.)*.5);
-  vec3 g=floor(d*150.); float st=step(.9985,h(g))*smoothstep(.45,.0,length(fract(d*150.)-.5));
+  vec3 g=floor(d*150.); float st=step(.9985,h(g))*(1.-smoothstep(0.,.45,length(fract(d*150.)-.5)));
   c+=st*uNight*smoothstep(.08,.4,d.y)*.9;
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
@@ -64,9 +64,9 @@ export const waterFrag = /* glsl */`
 uniform vec3 uDeep,uHor; uniform float uTime; varying vec3 vW;
 void main(){
   vec3 v=cameraPosition-vW; float dist=length(v); v/=dist;
-  float fr=pow(1.-max(v.y,0.),2.5);
+  float fr=pow(clamp(1.-v.y,0.,1.),2.5);
   float r=sin(vW.x*2.1+uTime*.7+sin(vW.z*1.3+uTime*.4)*1.4)*sin(vW.z*3.3-uTime*.9+vW.x*.5);
-  vec3 c=mix(uDeep,uHor,clamp(fr*.75+r*.035*smoothstep(90.,15.,dist),0.,1.));
+  vec3 c=mix(uDeep,uHor,clamp(fr*.75+r*.035*(1.-smoothstep(15.,90.,dist)),0.,1.));
   float far=smoothstep(60.,170.,dist);
   c=mix(c,uHor,far);
   gl_FragColor=vec4(c,mix(mix(.9,.5,fr),1.,far));

@@ -46,6 +46,9 @@ const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, sa
 const composer = new EffectComposer(renderer, target);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.55, 0.85);
+// 保險：單一像素算壞時，不讓泛光把它擴散到整個畫面
+const hp = bloom.materialHighPassFilter, texel = 'vec4 texel = texture2D( tDiffuse, vUv );';
+if (hp.fragmentShader.includes(texel)) { hp.fragmentShader = hp.fragmentShader.replace(texel, `${texel}\n if ( any( isnan( texel ) ) || any( isinf( texel ) ) ) texel = vec4( 0., 0., 0., 1. ); texel = clamp( texel, 0., 32. );`); hp.needsUpdate = true; } else console.warn('bloom guard missing');
 composer.addPass(bloom); composer.addPass(new OutputPass());
 
 // 天色：時刻 → 天頂、地平線、日光、環境光、夜的程度
@@ -256,6 +259,17 @@ function visit(d, close = 1) {
 function offsetView() {
   const w = innerWidth, h = innerHeight;
   if ($('sheet').hidden) { if (!st.walk) camera.setViewOffset(w, h, 0, h * (camera.aspect < 1 ? 0.07 : 0.12), w, h); else camera.clearViewOffset(); } else if (narrow()) camera.setViewOffset(w, h, 0, h * 0.24, w, h); else camera.setViewOffset(w, h, 180, h * 0.11, w, h);
+}
+
+// 鏡頭在這個位置至少要多高，才不會鑽進特色建築。靠近時逐漸抬高，所以不會跳
+function clearance(x, z) {
+  let y = 0.3;
+  const over = (o, hx, hz, top) => {
+    const d = Math.max(Math.abs(o.x - x) - hx, Math.abs(o.z - z) - hz, 0); if (d > 1.6) return;
+    const k = 1 - d / 1.6; y = Math.max(y, (top + 0.4) * k * k * (3 - 2 * k));
+  };
+  for (const m of marks) over(m, 1.6, 2.2, (m.y || 0) + m.def.h);
+  return y;
 }
 
 // 走在街上
@@ -521,7 +535,12 @@ function step(dt) {
   if (beam.visible) beam.scale.x = beam.scale.z = Math.max(0.12, camera.position.distanceTo(beam.position) * 0.022);
   growCity(); lm.update(calm ? 0 : time, st.clock); moveBubbles(dt); moveTraffic(calm ? 0 : dt, time); moveFireworks(dt, time);
   if (tick % 8 === 1) renderer.shadowMap.needsUpdate = true;
-  if (fly) { fly.t = Math.min(1, fly.t + dt / fly.secs); const e = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2; camera.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.l0, fly.l1, e); camera.lookAt(ctl.target); if (fly.t >= 1) fly = null; } else if (st.walk) stepWalk(dt); else ctl.update();
+  if (fly) { fly.t = Math.min(1, fly.t + dt / fly.secs); const e = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2; camera.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.l0, fly.l1, e); camera.lookAt(ctl.target); if (fly.t >= 1) fly = null; } else if (st.walk) stepWalk(dt); else {
+    // 雙指拖曳時別讓視角跑出城市或鑽到地底
+    const t = ctl.target, x = clamp(t.x, -P.W * 0.6, P.W * 0.6), y = clamp(t.y, 0, 12), z = clamp(t.z, -P.span * 0.6, P.span * 0.6); camera.position.x += x - t.x; camera.position.y += y - t.y; camera.position.z += z - t.z; t.set(x, y, z);
+    ctl.update(); const need = Math.max(0.3, clearance(camera.position.x, camera.position.z)) - camera.position.y;
+    if (need > 0) camera.position.y += need * Math.min(1, dt * 9); if (camera.position.y < 0.3) camera.position.y = 0.3;
+  }
   if (st.play && tick % 4 === 0) { label(); drawScrub(); }
 }
 function start(d) {
@@ -542,7 +561,7 @@ if (!still) {
   const loop = (t) => {
     requestAnimationFrame(loop); const raw = (t - prev) / 1000, dt = Math.min(raw, 0.05); prev = t;
     if (raw < 0.5) slow = slow * 0.96 + raw * 0.04;
-    if (tick > 90 && slow > 0.03 && ratio > 0.9) { ratio = Math.max(0.85, ratio * 0.8); slow = 0.016; resize(); } // 跑不動就降解析度
+    if (tick > 90 && slow > 0.03 && ratio > 0.9 && !down) { ratio = Math.max(0.85, ratio * 0.8); slow = 0.016; resize(); } // 跑不動就降解析度
     step(dt); composer.render();
   };
   requestAnimationFrame(loop);
