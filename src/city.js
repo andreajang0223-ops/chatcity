@@ -4,7 +4,7 @@ import { TYPE, TOPICS } from './parse.js';
 import { LANDMARKS } from './landmarks.js';
 
 export const FLOOR = 0.115, BASE = 0.07, PER = 12, ST = 1.7, M = 1.2, WATER = -0.4;
-const COLS = 4, ROWS = 3, RIVER = 5, STRIP = 5.4; // STRIP：每年南側放特色建築的濱水帶
+const COLS = 4, ROWS = 3, RIVER = 5, ROW = 5.3, STRIP = ROW * 2 + 0.6, TERRACE = 0.95; // 前排矮、後排墊高。 STRIP：每年南側放特色建築的濱水帶
 const BW = COLS * 7 + (COLS - 1) * ST, BD = ROWS * 6 + (ROWS - 1) * ST;
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
 export const ymd = (n) => { const d = new Date(n * 864e5); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay() }; };
@@ -78,7 +78,7 @@ export function tourStops(P, marks) {
   const spark = list.reduce((a, b) => (b.topic[1] > a.topic[1] && b.role !== '不眠塔' ? b : a));
   if (spark.topic[1] > 3 && !out.some((o) => o.d === spark)) out.push({ d: spark, text: `笑最多的一天，光是「笑死」「好笑」就出現 ${spark.topic[1]} 次。` });
   out.push({ d: best[1], text: best[1] === list[list.length - 1] ? `最新的一天。到這裡為止，群組連續 ${num(best[0])} 天每天都有人說話。` : `連續聊天紀錄停在這裡，一共 ${num(best[0])} 天。` });
-return [out[0], ...marks.map((m) => ({ mark: m })), ...out.slice(1)];
+return [out[0], ...marks.slice(0, 12).map((m) => ({ mark: m })), ...out.slice(1)];
 }
 
 const bodyOf = (m) => m.text.replace(/https?:\/\/\S+/g, '').replace(/@\S+/g, '');
@@ -97,13 +97,19 @@ export function placeMarks(P, data) {
     const good = hits.map((i) => data.msgs[i].text).filter((t) => t.length >= 2 && t.length <= 22 && !/[〔（＊\n@]/.test(t));
     const lines = good.length ? Array.from({ length: Math.min(40, good.length) }, (_, i) => good[Math.floor((i * good.length) / Math.min(40, good.length))]) : def.fallback;
     return { def, n, by, hits, lines, name: def.name, text: def.text(n.toLocaleString('en-US')) };
-  }).filter((m) => m.n >= (m.def.key === 'bottle' ? 3 : 5)).sort((a, b) => b.n - a.n).slice(0, years.length * 8);
-  const total = years.map((y) => P.list.reduce((a, d) => a + (ymd(d.day).y === y ? d.n : 0), 0)), room = years.map(() => Math.min(8, Math.ceil(all.length / years.length)));
+  }).filter((m) => m.n >= (m.def.key === 'bottle' ? 3 : 5)).sort((a, b) => b.n - a.n).slice(0, years.length * 16);
+  const total = years.map((y) => P.list.reduce((a, d) => a + (ymd(d.day).y === y ? d.n : 0), 0)), room = years.map(() => Math.min(16, Math.ceil(all.length / years.length)));
   const score = (m, i) => (m.by[years[i]] || 0) / total[i] / m.n;
   const picks = []; all.forEach((m) => years.forEach((_, i) => picks.push([score(m, i), m, i]))); picks.sort((a, b) => b[0] - a[0]);
   const done = new Map(); for (const [, m, i] of picks) if (!done.has(m) && room[i] > 0) { done.set(m, i); room[i]--; }
-  const slot = years.map(() => 0), order = [2, 5, 3, 4, 1, 6, 0, 7];
-  for (const m of all) { const i = done.get(m), s = order[slot[i]++]; m.x = -BW / 2 + Math.floor(s / 2) * (7 + ST) + 1.75 + (s % 2) * 3.5; m.z = P.bankZ(years[i]) + BD / 2 + M + STRIP / 2 - 0.3; m.year = years[i]; }
+  // 同一年裡高的放後排台地，矮的放前排；每排從中間往外排，最常聊的在中間
+  const order = [3, 4, 2, 5, 1, 6, 0, 7];
+  years.forEach((y, i) => {
+    const mine = all.filter((m) => done.get(m) === i), tall = new Set([...mine].sort((a, b) => b.def.h - a.def.h).slice(0, Math.min(8, Math.ceil(mine.length / 2))));
+    for (const back of [true, false]) mine.filter((m) => tall.has(m) === back).forEach((m, j) => {
+      const s = order[j]; m.x = -BW / 2 + Math.floor(s / 2) * (7 + ST) + 1.75 + (s % 2) * 3.5; m.y = back ? TERRACE : 0; m.z = P.bankZ(y) + BD / 2 + M + (back ? ROW / 2 : ROW * 1.5 + 0.15); m.year = y; m.back = back;
+    });
+  });
   return all;
 }
 
@@ -132,7 +138,7 @@ export function buildStatic(P) {
     const pz = cz + STRIP / 2;
     slabs.push({ x: 0, y: -0.36, z: pz, sx: P.W, sy: 0.7, sz: P.D, c: road });
     slabs.push({ x: 0, y: -0.43, z: pz, sx: P.W + 0.35, sy: 0.7, sz: P.D + 0.35, c: quay });
-    for (let c = 0; c < COLS; c++) { const bx = -BW / 2 + c * (7 + ST) + 3.5, bz = cz + BD / 2 + M + STRIP / 2 - 0.3; slabs.push({ x: bx, y: 0.005, z: bz, sx: 7.3, sy: 0.05, sz: STRIP - 0.5, c: '#cdbfa6' }); for (const s of [-1, 1]) lamps.push({ x: bx + s * 3.55, z: bz + STRIP / 2 - 0.3 }); }
+    for (let c = 0; c < COLS; c++) { const bx = -BW / 2 + c * (7 + ST) + 3.5, b0 = cz + BD / 2 + M, back = b0 + ROW / 2, front = b0 + ROW * 1.5; slabs.push({ x: bx, y: TERRACE / 2, z: back, sx: 7.3, sy: TERRACE, sz: ROW - 0.4, c: '#d9cdb6' }, { x: bx, y: TERRACE * 0.75, z: back + ROW / 2 - 0.16, sx: 7.34, sy: TERRACE * 0.5 + 0.02, sz: 0.1, c: '#b9aa8e' }, { x: bx, y: 0.005, z: front + 0.15, sx: 7.3, sy: 0.05, sz: ROW - 0.1, c: '#cdbfa6' }); for (const s of [-1, 1]) lamps.push({ x: bx + s * 3.55, z: front + ROW / 2 }, { x: bx + s * 3.55, z: back + ROW / 2 + 0.05 }); }
     for (let m = 0; m < 12; m++) {
       const first = Date.UTC(y, m, 1) / 864e5, last = Date.UTC(y, m + 1, 0) / 864e5;
       const bx = -BW / 2 + (m % COLS) * (7 + ST) + 3.5, bz = cz - BD / 2 + Math.floor(m / COLS) * (6 + ST) + 3;

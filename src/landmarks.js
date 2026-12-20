@@ -2,20 +2,38 @@
 import * as THREE from 'three';
 
 export const LANDMARKS = [
-  { key: 'bottle', name: '傳送門水壺', re: /水壺|傳送門|重生錨|瞬移|空間傳送/, text: (n) => `「水壺是傳送門」的原點。有人明明在高雄，下一秒又出現在學校，大家就說是水壺把他傳回來的。`, fallback: ['水壺是傳送門'] },
-  { key: 'broom', name: '勞掃總部', re: /勞掃|牢掃|掃地|垃圾車|清潔隊|倒垃圾|清垃圾/, text: (n) => `約時間、填表單、早上八點半集合。掃地這件事被講了 ${n} 次。`, fallback: ['掃地是哪天'] },
-  { key: 'pot', name: '今晚吃什麼大鍋', re: /羊肉|火鍋|鍋燒|宵夜|晚餐|吃飯|便當|鹹酥雞|拉麵|咖喱|牛排/, text: (n) => `每天都要重新討論一次。光是約吃飯就講了 ${n} 次。`, fallback: ['有人要吃晚餐嗎'] },
-  { key: 'race', name: '賽車場', re: /\bf1\b|賽道|紅旗|安全車|頒獎台|排位|[桿竿]位|維修區|輪胎|法拉利|norris|russell|馬丁|杜卡迪|motogp|卡丁車|老漢|潘子|塔潘|紅牛|賓士|麥拉倫/i, text: (n) => `比賽日的即時轉播席，連卡丁車也算。一共 ${n} 句。`, fallback: ['安全車出來了'] },
-  { key: 'board', name: '笑死看板大樓', re: /笑死|超好笑|恨帥潮|幹靈涼|幹零涼/, text: (n) => `全群的口頭禪輪播中，累計 ${n} 次。`, fallback: ['笑死', '超好笑', '我要笑死'] },
-  { key: 'four', name: '「4」紀念碑', re: /^\(?4\)?$|^\(four\)$/, text: (n) => `在這裡，「是」要寫成 4。一共這樣回答了 ${n} 次。`, fallback: ['4'] },
-  { key: 'game', name: '遊戲機廣場', re: /\bgta|forza|steam|ps5|switch|遊戲|麥塊|minecraft|抽卡|課金/i, text: (n) => `等 GTA、跑 Forza、蓋麥塊，講了 ${n} 句。`, fallback: ['有人要上線嗎'] },
-  { key: 'ai', name: 'AI 機房', re: /\bai\b|[^a-z]ai[^a-z]|gpt|claude|gemini|\bopus|deepseek|kimi|openai|anthropic|\btoken/i, text: (n) => `哪個模型比較強，每個月都要重吵一次。${n} 句。`, fallback: ['新模型又出了'] },
-  { key: 'stock', name: 'K 線大樓', re: /股票|美股|台股|台積|槓桿|\betf\b|比特幣|\bbtc\b|海力士|漲停|跌停|牛市|熊市|平倉|梭哈|輝達|nvidia/i, text: (n) => `紅的是漲，綠的是跌。進出場心得 ${n} 句。`, fallback: ['明天開盤見'] },
-  { key: 'studio', name: '工設系館', re: /系館|評圖|畢製|畢業製作|作品集|新一代|工設|噴漆|展場|指導老師/, text: (n) => `木板、噴漆、畢製和新一代，都從這裡出去。${n} 句。`, fallback: ['有人在系館嗎'] },
-  { key: 'camp', name: '國軍營區', re: /當兵|新兵|軍營|國軍|班長|懇親|操槍|入伍|退伍|教召|軍歌|替代役|陸戰|志願役|禁假/, text: (n) => `2026 年開始陸續有人進去，這裡就熱鬧了起來。${n} 句。`, fallback: ['什麼時候放假'] },
-  { key: 'cinema', name: 'IMAX 大戲院', re: /imax|電影|奧德賽|諾蘭|二刷|影城|預告/i, text: (n) => `二刷要不要看 IMAX，是個嚴肅的問題。${n} 句。`, fallback: ['明天要不要二刷'] },
-  { key: 'temple', name: '群組宮廟', re: /佛母|拜拜|神棍|媽祖|神明|廟|信徒|乩童|算命|塔羅|奇門/, text: (n) => `求籤、算命、奇門遁甲，還有人想自己開宮。${n} 句。`, fallback: ['先拜再說'] },
-  { key: 'court', name: '羽球館', re: /羽球|打球|球場|殺球/, text: (n) => `幾點打、打到幾點、誰可以載。約了 ${n} 次。`, fallback: ['明天記得打球'] },
+  { key: 'bottle', h: 3.3, name: '傳送門水壺', re: /水壺|傳送門|重生錨|瞬移|空間傳送/, text: (n) => `「水壺是傳送門」的原點。有人明明在高雄，下一秒又出現在學校，大家就說是水壺把他傳回來的。`, fallback: ['水壺是傳送門'] },
+  { key: 'broom', h: 3.6, name: '勞掃總部', re: /勞掃|牢掃|掃地|垃圾車|清潔隊|倒垃圾|清垃圾/, text: (n) => `約時間、填表單、早上八點半集合。掃地這件事被講了 ${n} 次。`, fallback: ['掃地是哪天'] },
+  { key: 'pot', h: 1.6, name: '今晚吃什麼大鍋', re: /羊肉|火鍋|鍋燒|宵夜|晚餐|吃飯|便當|鹹酥雞|拉麵|咖喱|牛排/, text: (n) => `每天都要重新討論一次。光是約吃飯就講了 ${n} 次。`, fallback: ['有人要吃晚餐嗎'] },
+  { key: 'race', h: 1.3, name: '賽車場', re: /\bf1\b|賽道|紅旗|安全車|頒獎台|排位|[桿竿]位|維修區|輪胎|法拉利|norris|russell|馬丁|杜卡迪|motogp|卡丁車|老漢|潘子|塔潘|紅牛|賓士|麥拉倫/i, text: (n) => `比賽日的即時轉播席，連卡丁車也算。一共 ${n} 句。`, fallback: ['安全車出來了'] },
+  { key: 'board', h: 3.9, name: '笑死看板大樓', re: /笑死|超好笑|恨帥潮|幹靈涼|幹零涼/, text: (n) => `全群的口頭禪輪播中，累計 ${n} 次。`, fallback: ['笑死', '超好笑', '我要笑死'] },
+  { key: 'four', h: 3.4, name: '「4」紀念碑', re: /^\(?4\)?$|^\(four\)$/, text: (n) => `在這裡，「是」要寫成 4。一共這樣回答了 ${n} 次。`, fallback: ['4'] },
+  { key: 'game', h: 2.7, name: '遊戲機廣場', re: /\bgta|forza|steam|ps5|switch|遊戲|麥塊|minecraft|抽卡|課金/i, text: (n) => `等 GTA、跑 Forza、蓋麥塊，講了 ${n} 句。`, fallback: ['有人要上線嗎'] },
+  { key: 'ai', h: 2.6, name: 'AI 機房', re: /\bai\b|[^a-z]ai[^a-z]|gpt|claude|gemini|\bopus|deepseek|kimi|openai|anthropic|\btoken/i, text: (n) => `哪個模型比較強，每個月都要重吵一次。${n} 句。`, fallback: ['新模型又出了'] },
+  { key: 'stock', h: 4, name: 'K 線大樓', re: /股票|美股|台股|台積|槓桿|\betf\b|比特幣|\bbtc\b|海力士|漲停|跌停|牛市|熊市|平倉|梭哈|輝達|nvidia/i, text: (n) => `紅的是漲，綠的是跌。進出場心得 ${n} 句。`, fallback: ['明天開盤見'] },
+  { key: 'studio', h: 3.5, name: '工設系館', re: /系館|評圖|畢製|畢業製作|作品集|新一代|工設|噴漆|展場|指導老師/, text: (n) => `木板、噴漆、畢製和新一代，都從這裡出去。${n} 句。`, fallback: ['有人在系館嗎'] },
+  { key: 'camp', h: 2.2, name: '國軍營區', re: /當兵|新兵|軍營|國軍|班長|懇親|操槍|入伍|退伍|教召|軍歌|替代役|陸戰|志願役|禁假/, text: (n) => `2026 年開始陸續有人進去，這裡就熱鬧了起來。${n} 句。`, fallback: ['什麼時候放假'] },
+  { key: 'cinema', h: 2.2, name: 'IMAX 大戲院', re: /imax|電影|奧德賽|諾蘭|二刷|影城|預告/i, text: (n) => `二刷要不要看 IMAX，是個嚴肅的問題。${n} 句。`, fallback: ['明天要不要二刷'] },
+  { key: 'temple', h: 3.3, name: '群組宮廟', re: /佛母|拜拜|神棍|媽祖|神明|廟|信徒|乩童|算命|塔羅|奇門/, text: (n) => `求籤、算命、奇門遁甲，還有人想自己開宮。${n} 句。`, fallback: ['先拜再說'] },
+  { key: 'court', h: 2.4, name: '羽球館', re: /羽球|打球|球場|殺球/, text: (n) => `幾點打、打到幾點、誰可以載。約了 ${n} 次。`, fallback: ['明天記得打球'] },
+  { key: 'likes', h: 2.7, name: '留言按讚廣場', re: /threads|貼文|留言|按讚|限動|現動|發脆|滑脆/i, text: (n) => `滑到什麼都要丟進群組，底下的留言比貼文好看。${n} 句。`, fallback: ['看第一個留言'] },
+  { key: 'chapel', h: 3, name: '東海教堂草原', re: /東海(?!岸)|教堂|文理大道|東別|牧場/, text: (n) => `大家的母校。畢業了還是一直提，提了 ${n} 次。`, fallback: ['有人在東海嗎'] },
+  { key: 'phone', h: 3.4, name: '手機旗艦塔', re: /手機|iphone|三星|小米|macbook|ipad|airpods|安卓|蘋果|\bapple\b/i, text: (n) => `蘋果、三星、小米，換哪一支都會被嘴。${n} 句。`, fallback: ['你手機換了喔'] },
+  { key: 'japan', h: 3, name: '日本旅行社', re: /日本|東京|大阪|福岡|沖繩|機票|出國/, text: (n) => `「我們真的要去日本嗎」已經討論 ${n} 句了。`, fallback: ['來回機票多少'] },
+  { key: 'ktv', h: 3.2, name: 'KTV 包廂', re: /唱歌|\bktv\b|演唱會|周杰倫|專輯|歌單|suno|這首歌|的歌/i, text: (n) => `約唱歌、搶演唱會的票、聽 AI 寫的歌。${n} 句。`, fallback: ['明天有人想唱歌嗎'] },
+  { key: 'clock', h: 3.2, name: '起床大鬧鐘', re: /睡覺|睡著|起床|熬夜|失眠|早睡|睡死/, text: (n) => `指針跟著城市的時間走。叫人起床和說自己睡著了，一共 ${n} 次。`, fallback: ['該起床了'] },
+  { key: 'soccer', h: 1.5, name: '世足賽球場', re: /世界盃|足球|梅西|阿根廷|英格蘭|西班牙|世足|哈蘭德|進球/, text: (n) => `2026 世界盃期間全員變球評。${n} 句。`, fallback: ['冠軍是誰'] },
+  { key: 'casino', h: 1.9, name: '什麼都能賭場', re: /賭(?!爛)|下注|賠率|莊家/, text: (n) => `球賽、比賽、誰先撐不住，什麼都可以開盤。${n} 次。`, fallback: ['要不要賭'] },
+  { key: 'moto', h: 1.7, name: '機車行', re: /騎車|機車|安全帽|杜卡迪|川崎|迪爵|重機|ducati/i, text: (n) => `聊的是重機，騎的是代步車。${n} 句。`, fallback: ['騎車小心'] },
+  { key: 'weather', h: 3, name: '下雨氣象站', re: /颱風|下雨|暴雨|地震|冷氣|好熱|好冷|寒流/, text: (n) => `「你那邊有下雨嗎」的官方觀測點。${n} 則觀測報告。`, fallback: ['台中在下雨喔'] },
+  { key: 'toilet', h: 2.1, name: '拉屎紀念公廁', re: /廁所|拉屎|大便|馬桶|衛生紙/, text: (n) => `連這個都要在群組報備，報備了 ${n} 次。`, fallback: ['我在廁所'] },
+  { key: 'miaoli', h: 1.7, name: '苗栗分部', re: /苗栗|頭份|客家|尚順|湯包/, text: (n) => `早餐湯包、午餐牛肉麵、晚餐客家熱炒。行程討論了 ${n} 次。`, fallback: ['去苗栗找你吃'] },
+  { key: 'hoop', h: 2.9, name: '籃球場', re: /籃球|\bnba\b|湖人|詹姆斯|柯比/i, text: (n) => `總有人在打籃球，而且一直被講。${n} 次。`, fallback: ['又在打籃球'] },
+  { key: 'station', h: 1.6, name: '返鄉轉運站', re: /高鐵|火車|客運|公車|捷運|區間車|機場/, text: (n) => `高鐵、客運、公車，還有等車時發生的事。${n} 句。`, fallback: ['買好車票了'] },
+  { key: 'cat', h: 2.9, name: '招財貓貓神', re: /貓|喵/, text: (n) => `群組裡有貓的訊息一共 ${n} 則。`, fallback: ['貓'] },
+  { key: 'toys', h: 2.5, name: '模型車列印店', re: /tomica|多美|模型車|拓竹|列印|公仔|黏土人(?!老師)|扭蛋|盲盒/i, text: (n) => `買不到就自己印。小車和列印機的事聊了 ${n} 次。`, fallback: ['列印機有人在用嗎'] },
+  { key: 'top', h: 1.2, name: '戰鬥陀螺競技場', re: /陀螺|發射器|毀滅天龍/, text: (n) => `一群大學生認真買了戰鬥陀螺。${n} 句。`, fallback: ['陀螺到了'] },
+  { key: 'camper', h: 1.6, name: '露營車營地', re: /露營|爬梯子/, text: (n) => `露營車一台，徵人。約了 ${n} 次。`, fallback: ['有人要露營車嗎'] },
 ];
 
 // 局部座標：x 左右（±1.6）、z 前後（前方為 +，±2.1）、y 由地面往上
@@ -95,9 +113,9 @@ const SHAPES = {
     for (let i = 0; i < 12; i++) { const x = -1.2 + (i % 4) * 0.42, z = 0.3 + Math.floor(i / 4) * 0.5; k.anim('cyl', '#55623f', 0, (m, t) => { const b = Math.abs(Math.sin(t * 4 + (i % 2) * 1.57)) * 0.06, o = Math.sin(t * 0.5) * 0.25; m.position.set(x + o, 0.26 + b, z); m.scale.set(0.17, 0.36, 0.17); }); k.anim('ball', '#76865a', 0, (m, t) => { const b = Math.abs(Math.sin(t * 4 + (i % 2) * 1.57)) * 0.06, o = Math.sin(t * 0.5) * 0.25; m.position.set(x + o, 0.5 + b, z); m.scale.set(0.22, 0.19, 0.22); }); }
   },
   cinema(k) {
-    k.box(0, 1.5, -1.5, 3.2, 2.9, 0.5, '#1d2233'); k.screen(0, 1.65, -1.23, 2.95, 2.1, { bg: '#e9dfc6', fg: '#1a1f30', big: true, dim: '#a0a0a0' }); k.box(0, 0.12, 0.3, 3.1, 0.1, 3, '#5a2330');
+    k.box(0, 1.12, -1.5, 3.2, 2.1, 0.5, '#1d2233'); k.screen(0, 1.28, -1.23, 2.95, 1.62, { bg: '#e9dfc6', fg: '#1a1f30', big: true, dim: '#a0a0a0' }); k.box(0, 0.12, 0.3, 3.1, 0.1, 3, '#5a2330');
     for (let r = 0; r < 4; r++) for (let i = 0; i < 7; i++) { k.box(-1.2 + i * 0.4, 0.28 + r * 0.14, 0 + r * 0.45, 0.28, 0.16, 0.24, '#c22c3f'); k.box(-1.2 + i * 0.4, 0.43 + r * 0.14, 0.13 + r * 0.45, 0.28, 0.26, 0.06, '#d93a4e'); }
-    for (let r = 1; r < 4; r++) k.box(0, 0.12 + r * 0.07, 0.02 + r * 0.45, 3.1, r * 0.14, 0.45, '#3b2030'); for (const s of [-1, 1]) k.box(s * 1.55, 1.5, -1.2, 0.08, 2.9, 0.1, '#ffcf4a', { glow: 1.5 });
+    for (let r = 1; r < 4; r++) k.box(0, 0.12 + r * 0.07, 0.02 + r * 0.45, 3.1, r * 0.14, 0.45, '#3b2030'); for (const s of [-1, 1]) k.box(s * 1.55, 1.12, -1.2, 0.08, 2.1, 0.1, '#ffcf4a', { glow: 1.5 });
     k.bowl(1.15, 0.5, 1.75, 0.5, 0.6, 0.5, '#e23d4e'); for (let i = 0; i < 9; i++) k.ball(1.15 + Math.cos(i * 2.4) * 0.16, 0.84 + (i % 3) * 0.05, 1.75 + Math.sin(i * 2.4) * 0.16, 0.17, 0.15, 0.17, '#fff3cf');
   },
   temple(k) {
@@ -112,6 +130,110 @@ const SHAPES = {
     for (const x of [-1.5, 1.5]) k.cyl(x, 0.45, 0, 0.06, 0.85, 0.06, '#d7dce4'); for (let i = 0; i < 4; i++) k.box(0, 0.5 + i * 0.1, 0, 3, 0.015, 0.02, '#f3f5f7'); for (let i = 0; i < 16; i++) k.box(-1.4 + i * 0.187, 0.65, 0, 0.012, 0.32, 0.015, '#f3f5f7');
     const sh = (kind, c, y, w, h) => k.anim(kind, c, 0.12, (m, t) => { const b = 1.55 + Math.abs(Math.sin(t * 1.5)) * 0.35; m.position.set(0.35, b + y, -1); m.scale.set(w, h, w); }); sh('ball', '#f0d9ae', -0.55, 0.72, 0.6); sh('cyl', '#d83a44', -0.34, 0.76, 0.12); sh('feather', '#ffffff', 0.4, 1.7, 1.4);
     k.ring(-0.85, 1.75, 1.05, 1.15, 1.4, 1.3, '#2f6fe0', { rz: 0.3 }); for (let i = -3; i <= 3; i++) { k.box(-0.85 + i * 0.14 * 0.95, 1.75 + i * 0.04, 1.05, 0.015, 1.2 - Math.abs(i) * 0.17, 0.015, '#ffffff', { rz: 0.3 }); k.box(-0.85 - i * 0.05, 1.75 + i * 0.17, 1.05, 1 - Math.abs(i) * 0.14, 0.015, 0.015, '#ffffff', { rz: 0.3 }); } k.cyl(-0.58, 0.62, 1.05, 0.1, 1, 0.1, '#22283a', { rz: 0.3 });
+  },
+  likes(k) {
+    k.cyl(0, 0.1, 0, 2.9, 0.14, 2.9, '#f4c9d6'); const heart = (x, y, z, s, c, rz = 0) => { const o = { glow: 1.05 }; for (const q of [-1, 1]) { k.ball(x + q * 0.23 * s, y + 0.18 * s, z, 0.56 * s, 0.56 * s, 0.3 * s, c, o); k.ball(x + q * 0.13 * s, y - 0.06 * s, z, 0.62 * s, 0.36 * s, 0.28 * s, c, { ...o, rz: q * 0.85 }); } k.ball(x, y - 0.25 * s, z, 0.26 * s, 0.42 * s, 0.24 * s, c, o); };
+    heart(0, 1.75, -0.2, 2.1, '#ff3d6e'); k.cyl(0, 0.65, -0.2, 0.1, 1.1, 0.1, '#ffffff');
+    const bub = (x, y, z, c) => { k.box(x, y, z, 0.95, 0.5, 0.16, c); k.box(x - 0.28, y - 0.29, z, 0.17, 0.17, 0.14, c, { rz: 0.785 }); for (const q of [-1, 0, 1]) k.ball(x + q * 0.22, y, z + 0.09, 0.12, 0.12, 0.06, '#2b3142'); k.cyl(x, y / 2 - 0.1, z, 0.05, y, 0.05, '#dfe3e8'); };
+    bub(-1, 0.95, 0.75, '#ffffff'); bub(1, 1.25, 0.55, '#7fd0ff');
+    for (let i = 0; i < 5; i++) k.anim('ball', '#ff6f95', 1.6, (m, t) => { const s = (t * 0.2 + i / 5) % 1; m.position.set(Math.sin(i * 2.2 + t) * 0.9, 1.6 + s * 2, 0.3 + Math.cos(i * 3) * 0.5); m.scale.setScalar(0.17 * Math.sin(Math.PI * s)); });
+  },
+  chapel(k) {
+    k.box(0, 0.03, 0, 3.2, 0.05, 4.2, '#7fae5c'); k.box(0.1, 0.08, 1.25, 0.6, 0.04, 1.7, '#d8cdb5');
+    for (const s of [-1, 1]) k.box(0.1 + s * 0.6, 1.3, -0.7, 0.1, 2.85, 2, '#e4b04c', { rz: s * 0.45 }); k.prism(0.1, 0.95, -0.7, 1.9, 1.7, 1.9, '#fff0c4', { rx: -Math.PI / 2, glow: 0.8 }); k.box(0.1, 0.5, 0.3, 0.45, 0.8, 0.06, '#7a4a2a'); for (const y of [1.15, 1.6]) k.box(0.1, y, 0.29, 1.5 - y * 0.72, 0.05, 0.08, '#7a4a2a'); k.box(0.1, 3, 0.2, 0.06, 0.75, 0.06, '#ffffff'); k.box(0.1, 3.13, 0.2, 0.34, 0.06, 0.06, '#ffffff');
+    const cow = (x, z, r) => { const c = Math.cos(r), s = Math.sin(r), at = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c]; const p = (dx, y, dz, a, b, d, col) => { const [X, Z] = at(dx, dz); k.box(X, y, Z, a, b, d, col, { ry: r }); }; p(0, 0.36, 0, 0.56, 0.28, 0.28, '#ffffff'); p(0.06, 0.42, 0, 0.2, 0.2, 0.3, '#23262f'); p(0.36, 0.46, 0, 0.2, 0.2, 0.2, '#ffffff'); p(0.46, 0.42, 0, 0.06, 0.12, 0.17, '#f0a9a0'); for (const a of [-0.2, 0.2]) for (const b of [-0.09, 0.09]) p(a, 0.14, b, 0.07, 0.2, 0.07, '#e8e8e8'); };
+    cow(-0.95, 1.2, 0.5); cow(1.1, 1.05, 2.5); for (const [x, z] of [[-1.3, -1.5], [1.4, -1.6], [-1.35, -0.4]]) { k.cyl(x, 0.3, z, 0.08, 0.6, 0.08, '#6b5a4c'); k.ball(x, 0.85, z, 0.6, 0.8, 0.6, '#4f7d5c'); }
+  },
+  phone(k) {
+    k.cyl(0, 0.1, 0, 2.6, 0.14, 2.6, '#c5cbd5'); k.box(0, 1.75, -0.3, 1.75, 3.2, 0.22, '#20263a'); k.screen(0, 1.75, -0.18, 1.58, 2.9, { bg: '#5b3df0', fg: '#ffffff', big: true }); k.box(0, 3.1, -0.16, 0.4, 0.09, 0.03, '#0d1120'); k.box(0.9, 2.2, -0.3, 0.04, 0.5, 0.1, '#8a93a5');
+    k.box(-1.05, 0.75, 0.85, 0.62, 1.15, 0.1, '#e9eef5', { ry: 0.4 }); k.box(-1.03, 0.75, 0.91, 0.52, 1, 0.02, '#46c8ff', { ry: 0.4, glow: 0.9 }); k.box(1.05, 0.75, 0.85, 0.62, 1.15, 0.1, '#f0a03c', { ry: -0.4 }); k.box(1.03, 0.75, 0.91, 0.52, 1, 0.02, '#ffe2a0', { ry: -0.4, glow: 0.9 });
+  },
+  japan(k) {
+    k.cone(0, 1.05, -1.1, 3, 2, 1.8, '#5873a8'); k.cone(0, 1.72, -1.1, 1.05, 0.7, 0.64, '#ffffff'); const r = '#d8402c';
+    for (const x of [-0.85, 0.85]) { k.cyl(x, 1, 0.7, 0.2, 1.9, 0.2, r); k.cyl(x, 0.14, 0.7, 0.3, 0.2, 0.3, '#2b2f38'); } k.box(0, 1.98, 0.7, 2.5, 0.16, 0.28, r); k.box(0, 2.1, 0.7, 2.7, 0.1, 0.34, '#2b2f38'); k.box(0, 1.6, 0.7, 2.05, 0.12, 0.18, r); k.box(0, 1.79, 0.72, 0.22, 0.28, 0.1, '#ffe2a0', { glow: 1 });
+    for (const [x, z] of [[-1.35, 1.4], [1.35, 1.4], [1.4, -0.1]]) { k.cyl(x, 0.35, z, 0.09, 0.7, 0.09, '#6b4a3c'); k.ball(x, 0.9, z, 0.72, 0.6, 0.72, '#ffb7cc'); k.ball(x + 0.15, 1.1, z, 0.45, 0.4, 0.45, '#ffd0de'); }
+    const fl = (kind, c, dx, dy, dz, a, b, d, rx = 0) => k.anim(kind, c, 0.25, (m, t) => { const q = t * 0.5, x = Math.cos(q) * 1.15, z = -0.4 + Math.sin(q) * 1, h = -q; m.position.set(x + dx * Math.cos(h) + dz * Math.sin(h), 2.95 + dy, z - dx * Math.sin(h) + dz * Math.cos(h)); m.rotation.set(rx, h, 0, 'YXZ'); m.scale.set(a, b, d); });
+    fl('ball', '#ffffff', 0, 0, 0, 0.17, 0.17, 0.95); fl('box', '#dfe6ee', 0, -0.02, 0, 1, 0.03, 0.2); fl('box', '#e23d4e', 0, 0.16, -0.4, 0.03, 0.26, 0.16); fl('box', '#dfe6ee', 0, 0.06, -0.4, 0.4, 0.03, 0.12);
+  },
+  ktv(k) {
+    k.box(0, 0.9, -1.1, 3, 1.7, 1.4, '#4a2a6b'); k.screen(0, 1.1, -0.38, 2.6, 1, { bg: '#c81e78', fg: '#ffffff' }); k.box(0, 1.8, -1.1, 3.1, 0.1, 1.5, '#6d3f9c'); k.box(0, 0.3, -0.38, 2.6, 0.08, 0.05, '#46e0ff', { glow: 1.1 });
+    k.cyl(0.75, 1.1, 0.95, 0.34, 1.6, 0.34, '#23262f', { rz: 0.3 }); k.ball(0.45, 2.05, 0.95, 0.85, 0.85, 0.85, '#c9d0da'); k.ring(0.5, 1.88, 0.95, 0.86, 0.86, 1.2, '#f2c53a', { rx: Math.PI / 2, ry: -0.3 }); for (let i = -2; i <= 2; i++) k.ring(0.45, 2.05, 0.95, 0.86, 0.86, 0.5, '#8a93a5', { ry: i * 0.6 });
+    for (const x of [-1.15, -0.45]) { k.box(x, 0.5, 1, 0.55, 0.95, 0.5, '#2b2f3c'); k.cyl(x, 0.35, 1.26, 0.4, 0.04, 0.4, '#6f7890', { rx: Math.PI / 2 }); k.cyl(x, 0.76, 1.26, 0.24, 0.04, 0.24, '#6f7890', { rx: Math.PI / 2 }); }
+    k.cyl(-0.8, 2.75, -0.9, 0.03, 0.6, 0.03, '#dfe3e8'); k.ball(-0.8, 2.5, -0.9, 0.8, 0.8, 0.8, '#b9c4d6'); for (let i = 0; i < 30; i++) { const y = 1 - (i + 0.5) / 15, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4; k.led(-0.8 + Math.cos(a) * r * 0.4, 2.5 + y * 0.4, -0.9 + Math.sin(a) * r * 0.4, 0.08, 0.08, 0.08, ['#ff4fa0', '#46e0ff', '#ffe04a'][i % 3]); }
+  },
+  clock(k) {
+    k.cyl(0, 1.5, 0, 2.4, 0.6, 2.4, '#e23d4e', { rx: Math.PI / 2 }); k.cyl(0, 1.5, 0.31, 2.05, 0.04, 2.05, '#fffdf2', { rx: Math.PI / 2, glow: 0.85 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; k.box(Math.sin(a) * 0.86, 1.5 + Math.cos(a) * 0.86, 0.35, 0.05, i % 3 ? 0.11 : 0.2, 0.02, '#23262f', { rz: -a }); }
+    for (const s of [-1, 1]) { k.ball(s * 0.62, 2.78, 0, 0.8, 0.6, 0.6, '#f2c53a', { rz: -s * 0.5 }); k.cyl(s * 0.75, 0.28, 0, 0.16, 0.65, 0.16, '#23262f', { rz: s * 0.4 }); } k.ring(0, 2.95, 0, 0.6, 0.5, 1.2, '#23262f');
+    const hand = (len, w, f, c) => k.anim('box', c, 0, (m, t, e) => { const a = f(e.clock) * Math.PI * 2; m.position.set(Math.sin(a) * len * 0.42, 1.5 + Math.cos(a) * len * 0.42, 0.38); m.rotation.z = -a; m.scale.set(w, len, 0.03); });
+    hand(0.55, 0.1, (c) => c / 720, '#23262f'); hand(0.85, 0.06, (c) => (c % 60) / 60, '#23262f'); k.ball(0, 1.5, 0.4, 0.14, 0.14, 0.1, '#e23d4e');
+    k.anim('ball', '#8a93a5', 0, (m, t) => { m.position.set(Math.sin(t * 22) * 0.16, 2.85, 0.1); m.scale.setScalar(0.22); }); for (let i = 0; i < 3; i++) k.box(1.15 - i * 0.16, 0.2 + i * 0.12, 1.35, 0.7 - i * 0.1, 0.12, 0.5, ['#7fb4e8', '#ffffff', '#7fb4e8'][i]);
+  },
+  soccer(k) {
+    for (let i = 0; i < 6; i++) k.box(0, 0.05, -1.5 + i * 0.6, 2.3, 0.05, 0.6, i % 2 ? '#3f9a50' : '#4fae60'); const w = '#ffffff'; k.box(0, 0.085, 0, 2.2, 0.01, 0.04, w); k.ring(0, 0.09, 0, 0.75, 0.75, 0.3, w, { rx: Math.PI / 2 }); for (const s of [-1, 1]) { k.box(s * 1.1, 0.085, 0, 0.04, 0.01, 3.4, w); k.box(0, 0.085, s * 1.7, 2.2, 0.01, 0.04, w); k.box(0, 0.085, s * 1.3, 1, 0.01, 0.04, w); for (const x of [-0.4, 0.4]) k.box(x, 0.28, s * 1.72, 0.05, 0.45, 0.05, w); k.box(0, 0.5, s * 1.72, 0.85, 0.05, 0.05, w); }
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.box(s * (1.24 + i * 0.1), 0.15 + i * 0.15, 0, 0.12, 0.22 + i * 0.3, 3.5, ['#d8433c', '#f0f2f5', '#2f62c9', '#f0f2f5'][i]);
+    for (const x of [-1.5, 1.5]) for (const z of [-1.85, 1.85]) { k.cyl(x, 0.9, z, 0.06, 1.7, 0.06, '#8a93a5'); k.box(x, 1.75, z, 0.36, 0.22, 0.08, '#fff6d8', { glow: 1.3 }); }
+    const ball = (kind, c, d, s) => k.anim(kind, c, 0.1, (m, t) => { const q = t * 0.7, x = Math.sin(q) * 0.7, z = Math.sin(q * 2) * 1; m.position.set(x + d[0], 0.36 + Math.abs(Math.sin(t * 3)) * 0.5 + d[1], z + d[2]); m.scale.setScalar(s); }); ball('ball', '#ffffff', [0, 0, 0], 0.52); for (const d of [[0, 0.21, 0.12], [0.2, 0, 0.13], [-0.18, 0.06, 0.15], [0.02, -0.12, 0.21]]) ball('ball', '#23262f', d, 0.17);
+  },
+  casino(k) {
+    k.cyl(0, 0.35, -0.45, 2.7, 0.6, 2.7, '#7a1f2b'); k.ring(0, 0.66, -0.45, 2.7, 2.7, 1.6, '#e2b23a', { rx: Math.PI / 2 }); for (let i = 0; i < 24; i++) k.anim('box', i % 2 ? '#1c1f28' : i === 0 ? '#1fa05a' : '#d8293a', 0.15, (m, t) => { const a = (i / 24) * Math.PI * 2 + t * 0.6; m.position.set(Math.cos(a) * 0.95, 0.69, -0.45 + Math.sin(a) * 0.95); m.rotation.y = -a; m.scale.set(0.5, 0.06, 0.235); });
+    k.cone(0, 0.85, -0.45, 0.9, 0.45, 0.9, '#e2b23a'); k.ball(0, 1.15, -0.45, 0.22, 0.22, 0.22, '#fff0b8', { glow: 1 }); k.anim('ball', '#ffffff', 1.4, (m, t) => { const a = -t * 1.7; m.position.set(Math.cos(a) * 1.15, 0.78, -0.45 + Math.sin(a) * 1.15); m.scale.setScalar(0.14); });
+    const die = (x, y, z, r, c, d) => { k.box(x, y, z, 0.6, 0.6, 0.6, c, { ry: r }); const C = Math.cos(r), S = Math.sin(r); for (const [a, b] of [[-0.15, -0.15], [0.15, 0.15], [0, 0], [-0.15, 0.15], [0.15, -0.15]]) { k.ball(x + a * C + b * S, y + 0.3, z - a * S + b * C, 0.11, 0.03, 0.11, d); k.ball(x + a * C + 0.3 * S, y + b, z - a * S + 0.3 * C, 0.1, 0.1, 0.04, d); } }; die(-0.8, 0.35, 1.35, 0.4, '#ffffff', '#23262f'); die(-0.05, 0.35, 1.5, -0.3, '#d8293a', '#ffffff');
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 4 + j * 2; i++) k.cyl(0.75 + j * 0.34, 0.1 + i * 0.09, 1.35 + (j % 2) * 0.3, 0.36, 0.07, 0.36, i % 2 ? '#ffffff' : ['#2f62c9', '#d8293a', '#1fa05a'][j]);
+  },
+  moto(k) {
+    k.box(0, 0.06, 0, 2.9, 0.08, 3.6, '#8d97a8'); const wheel = (z) => { for (const x of [-0.07, 0.07]) k.ring(x, 0.62, z, 1.05, 1.05, 1.9, '#1d2028', { ry: Math.PI / 2 }); k.cyl(0, 0.62, z, 0.75, 0.05, 0.75, '#aab3c2', { rz: Math.PI / 2 }); k.cyl(0, 0.62, z, 0.2, 0.3, 0.2, '#e8b52c', { rz: Math.PI / 2 }); }; wheel(1.05); wheel(-1.05);
+    const r = '#d3202f'; k.ball(0, 1.15, 0.25, 0.52, 0.55, 1.1, r); k.box(0, 0.8, 0.1, 0.42, 0.5, 0.75, '#333a4a'); k.box(0, 1.15, -0.6, 0.34, 0.14, 0.9, '#1d2028', { rx: 0.15 }); k.ball(0, 1.25, -1.1, 0.32, 0.25, 0.7, r, { rx: 0.35 }); k.ball(0, 1.15, 0.95, 0.5, 0.6, 0.55, r); k.ball(0, 1.2, 1.2, 0.3, 0.16, 0.12, '#fff6d8', { glow: 1.6 }); k.box(0, 1.5, 0.85, 0.34, 0.3, 0.04, '#9fd0f0', { rx: -0.6 }); for (const s of [-1, 1]) { k.cyl(s * 0.16, 0.9, 1, 0.07, 0.75, 0.07, '#d8a92c', { rx: -0.25 }); k.cyl(s * 0.36, 1.42, 0.68, 0.08, 0.36, 0.08, '#1d2028', { rz: Math.PI / 2 }); } k.cyl(0.26, 0.55, -0.65, 0.17, 0.9, 0.17, '#c3cad5', { rx: 1.35 });
+    k.ball(-1.05, 0.48, 1.2, 0.8, 0.75, 0.85, '#f2f4f7'); k.box(-1.05, 0.5, 1.52, 0.56, 0.26, 0.3, '#23304f'); k.box(-1.05, 0.85, 1.2, 0.14, 0.04, 0.7, r); for (let i = 0; i < 3; i++) k.ring(1.1, 0.16 + i * 0.16, -1, 0.75, 0.75, 1.8, '#1d2028', { rx: Math.PI / 2 });
+  },
+  weather(k) {
+    k.box(0, 0.06, 0, 2.8, 0.06, 3.4, '#8ea6c4'); k.box(-0.5, 0.65, -0.7, 1.4, 1.1, 1.2, '#eef1f5'); k.box(-0.5, 1.25, -0.7, 1.55, 0.1, 1.35, '#4b7fc0'); k.box(-0.5, 0.65, -0.09, 0.9, 0.5, 0.03, '#ffe2a0', { glow: 1 }); k.cyl(0.95, 0.95, -0.9, 0.08, 1.8, 0.08, '#8a93a5'); k.bowl(0.95, 1.95, -0.75, 0.9, 0.22, 0.9, '#f5f7fa', { rx: 0.9 });
+    for (const [x, y, z, s] of [[-0.4, 2.9, 0.2, 1], [0.15, 3.05, 0.1, 1.25], [0.7, 2.9, 0.2, 0.95], [0.15, 2.8, 0.45, 1]]) k.ball(x, y, z, s, s * 0.7, s * 0.8, '#cdd6e3'); for (let i = 0; i < 22; i++) { const x = -0.7 + ((i * 0.618) % 1) * 1.7, z = -0.2 + ((i * 0.377) % 1) * 0.9; k.anim('box', '#7cc4ff', 1.1, (m, t) => { const s = (t * 1.1 + i * 0.173) % 1; m.position.set(x, 2.6 - s * 2.45, z); m.scale.set(0.025, 0.2, 0.025); }); }
+    k.cyl(0.35, 0.55, 1, 0.05, 1, 0.05, '#6b4a3c'); k.cone(0.35, 1.15, 1, 1.5, 0.42, 1.5, '#ff5d73'); k.ball(0.35, 1.38, 1, 0.1, 0.1, 0.1, '#ffffff'); k.cyl(0.35, 0.1, 1, 1.1, 0.02, 1.1, '#5aa0dd');
+    for (let i = 0; i < 3; i++) k.anim('box', '#f2b92e', 0.1, (m, t) => { const a = t * 2 + (i * Math.PI * 2) / 3; m.position.set(-0.5 + Math.cos(a) * 0.22, 1.65, -0.7 + Math.sin(a) * 0.22); m.rotation.y = -a; m.scale.set(0.42, 0.06, 0.06); }); k.cyl(-0.5, 1.47, -0.7, 0.04, 0.4, 0.04, '#8a93a5');
+  },
+  toilet(k) {
+    const w = '#f7f9fb'; k.cyl(0, 0.08, 0, 3, 0.1, 3, '#9fd3d0'); k.bowl(0, 0.62, 0.4, 1.5, 0.95, 1.8, w); k.cyl(0, 0.25, 0.2, 0.9, 0.4, 1.1, w); k.ring(0, 1.12, 0.4, 1.45, 1.75, 2.1, w, { rx: Math.PI / 2 }); k.cyl(0, 1.1, 0.4, 1.12, 0.03, 1.4, '#5db5e8', { glow: 0.8 }); k.box(0, 1.35, -0.85, 1.6, 1.15, 0.55, w); k.box(0, 1.96, -0.85, 1.72, 0.12, 0.65, '#e4e9ee'); k.cyl(0.5, 2.06, -0.85, 0.22, 0.08, 0.22, '#b8c1cd'); k.cyl(0, 1.75, -0.48, 1.35, 0.08, 1.5, '#ffffff', { rx: Math.PI / 2 - 0.12 });
+    const p = '#8a5a34'; k.cyl(1.1, 0.25, 1.25, 0.7, 0.24, 0.7, p); k.cyl(1.1, 0.45, 1.25, 0.5, 0.22, 0.5, p); k.cone(1.1, 0.7, 1.25, 0.34, 0.36, 0.34, p); for (const s of [-1, 1]) { k.ball(1.1 + s * 0.11, 0.47, 1.49, 0.11, 0.13, 0.06, '#ffffff'); k.ball(1.1 + s * 0.11, 0.47, 1.52, 0.05, 0.07, 0.03, '#23262f'); }
+    k.cyl(-1.15, 0.4, 1.1, 0.6, 0.55, 0.6, '#ffffff'); k.cyl(-1.15, 0.69, 1.1, 0.22, 0.02, 0.22, '#c7a27a'); k.box(-1.15, 0.2, 1.42, 0.5, 0.3, 0.02, '#ffffff');
+  },
+  miaoli(k) {
+    k.box(0, 0.05, 0, 3.1, 0.06, 4, '#c9b48d'); const red = '#b5533c'; k.box(-0.1, 0.55, -1.15, 2.6, 0.95, 0.95, '#e9d9bd'); for (const s of [-1, 1]) k.box(-0.1, 1.2, -1.15 + s * 0.3, 2.9, 0.08, 0.75, red, { rx: s * 0.5 }); for (const s of [-1, 1]) { k.ball(-0.1 + s * 1.42, 1.42, -1.15, 0.22, 0.3, 0.5, red); } k.box(-0.1, 0.45, -0.66, 0.5, 0.75, 0.04, '#7a3b2a'); for (const x of [-0.85, 0.65]) k.box(x, 0.62, -0.66, 0.4, 0.35, 0.04, '#ffe2a0', { glow: 1 });
+    k.cyl(0.1, 0.32, 0.75, 2, 0.5, 2, '#d7a55a'); k.ring(0.1, 0.55, 0.75, 2, 2, 1.4, '#b9853e', { rx: Math.PI / 2 }); k.cyl(0.1, 0.54, 0.75, 1.85, 0.04, 1.85, '#f1dfba'); for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI * 2, r = i === 6 ? 0 : 0.6; k.ball(0.1 + Math.cos(a) * r, 0.68, 0.75 + Math.sin(a) * r, 0.52, 0.4, 0.52, '#fffaf0'); k.cone(0.1 + Math.cos(a) * r, 0.9, 0.75 + Math.sin(a) * r, 0.17, 0.14, 0.17, '#f0e4cc'); }
+    for (const [x, z] of [[-1.3, 0.5], [1.4, -0.4]]) { k.cyl(x, 0.5, z, 0.1, 0.95, 0.1, '#6b5a4c'); k.ball(x, 1.15, z, 0.8, 0.65, 0.8, '#5f8b58'); for (let i = 0; i < 9; i++) k.ball(x + Math.cos(i * 2.4) * 0.34, 1.2 + (i % 3) * 0.12, z + Math.sin(i * 2.4) * 0.34, 0.13, 0.11, 0.13, '#ffffff'); }
+    for (let i = 0; i < 4; i++) k.anim('ball', '#ffffff', 0, (m, t) => { const s = (t * 0.2 + i / 4) % 1; m.position.set(0.1 + Math.sin(i * 2 + t) * 0.35, 0.95 + s * 1.2, 0.75); m.scale.setScalar(0.16 + s * 0.4); m.material.opacity = 0.13 * Math.sin(Math.PI * s); }, true);
+  },
+  hoop(k) {
+    k.box(0, 0.05, 0, 3, 0.06, 4, '#c9743c'); k.ring(0, 0.09, 1.2, 1.1, 1.1, 0.35, '#ffffff', { rx: Math.PI / 2 }); k.box(0, 0.09, -0.55, 1.1, 0.02, 1.9, '#2f62c9'); for (const x of [-1.42, 1.42]) k.box(x, 0.09, 0, 0.05, 0.02, 3.8, '#ffffff');
+    k.box(0, 1.2, -1.75, 0.22, 2.3, 0.22, '#3a4256'); k.box(0, 2.2, -1.45, 0.16, 0.16, 0.7, '#3a4256'); k.box(0, 2.35, -1.1, 1.9, 1.2, 0.08, '#f5f8fb'); for (const y of [2.1, 2.6]) k.box(0, y, -1.05, 0.66, 0.05, 0.02, '#e2452f'); for (const x of [-0.31, 0.31]) k.box(x, 2.35, -1.05, 0.05, 0.5, 0.02, '#e2452f'); k.ring(0, 2, -0.65, 0.78, 0.78, 1, '#ff5a2a', { rx: Math.PI / 2, glow: 1.1 }); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; k.box(Math.cos(a) * 0.31, 1.76, -0.65 + Math.sin(a) * 0.31, 0.02, 0.48, 0.02, '#ffffff', { rz: Math.cos(a) * -0.24, rx: Math.sin(a) * 0.24 }); }
+    const B = (f, kind, c, s, rr) => k.anim(kind, c, 0.12, (m, t) => { const u = (t * 0.45) % 1, z = 1.1 - u * 1.75, y = u < 0.92 ? 0.5 + Math.sin(Math.min(u / 0.92, 1) * 2.35) * 2.15 : 2 - (u - 0.92) * 14; m.position.set(0, Math.max(y, 0.5), Math.max(z, -0.65)); m.rotation.set(-t * 4 + (rr?.[0] || 0), rr?.[1] || 0, 0); m.scale.set(...s); }); B(0, 'ball', '#f0802a', [0.56, 0.56, 0.56]); B(0, 'ring', '#2b1c14', [0.565, 0.565, 0.3]); B(0, 'ring', '#2b1c14', [0.565, 0.565, 0.3], [0, Math.PI / 2]);
+  },
+  station(k) {
+    k.box(0, 0.12, -1.1, 3.1, 0.18, 1.1, '#c3cad5'); k.box(0, 0.22, -0.62, 3.1, 0.02, 0.08, '#ffd23c'); k.box(0, 1.45, -1.2, 3.1, 0.08, 1.3, '#f4f6f8', { rx: 0.06 }); for (const x of [-1.3, 0, 1.3]) k.cyl(x, 0.8, -1.4, 0.09, 1.3, 0.09, '#8a93a5'); for (const z of [-0.25, 0.25]) k.box(0, 0.07, z, 3.2, 0.04, 0.05, '#6f7890'); for (let i = 0; i < 14; i++) k.box(-1.5 + i * 0.23, 0.04, 0, 0.09, 0.03, 0.75, '#6b5a4c');
+    const tr = (dx, y, a, b, d, c, em = 0.15, kind = 'box', z = 0) => k.anim(kind, c, em, (m, t) => { const u = (t * 0.11) % 1, p = u < 0.35 ? -4.5 + (1 - (1 - u / 0.35) ** 2) * 4.5 : u < 0.6 ? 0 : ((u - 0.6) / 0.4) ** 2 * 4.5, f = clampv(1.55 - Math.abs(p + dx), 0, a / 2) / (a / 2); m.position.set(p + dx, y, z); m.scale.set(a * (Math.abs(p + dx) > 1.6 ? 0 : Math.max(f, 0.02)), b, d); }); const clampv = (v, a, b) => Math.min(b, Math.max(a, v));
+    for (const dx of [-0.75, 0.1]) { tr(dx, 0.52, 0.8, 0.62, 0.62, '#ffffff'); tr(dx, 0.36, 0.81, 0.1, 0.64, '#ff7a1a', 0.4); tr(dx, 0.64, 0.66, 0.16, 0.65, '#20304f', 0.2); } tr(0.8, 0.46, 0.75, 0.5, 0.6, '#ffffff', 0.15, 'ball'); tr(0.95, 0.58, 0.34, 0.2, 0.45, '#20304f', 0.1, 'ball');
+    k.box(-0.9, 0.6, 1.25, 1.2, 0.6, 0.5, '#2f9a6a'); k.box(-0.9, 0.7, 1.51, 1.1, 0.26, 0.02, '#cfe8ff', { glow: 0.7 }); for (const x of [-1.2, -0.6]) k.cyl(x, 0.26, 1.46, 0.28, 0.08, 0.28, '#23262f', { rx: Math.PI / 2 }); k.box(0.9, 0.5, 1.3, 0.1, 0.9, 0.1, '#8a93a5'); k.box(0.9, 1.02, 1.3, 0.9, 0.3, 0.08, '#16213f'); k.box(0.9, 1.02, 1.35, 0.75, 0.1, 0.02, '#ffb02e', { glow: 1.2 }); for (const [x, c] of [[-1.1, '#e23d4e'], [0.5, '#3b73d8'], [1.1, '#f2b92e']]) { k.cyl(x, 0.4, -0.95, 0.15, 0.36, 0.15, c); k.ball(x, 0.66, -0.95, 0.18, 0.18, 0.18, '#f0cba8'); }
+  },
+  cat(k) {
+    const w = '#fffaf0'; k.cyl(0, 0.15, 0, 2.4, 0.24, 2.4, '#d8293a'); k.cyl(0, 0.29, 0, 2.2, 0.06, 2.2, '#f2c53a'); k.ball(0, 1.05, 0, 1.6, 1.6, 1.4, w); k.ball(0, 2.1, 0.05, 1.45, 1.2, 1.2, w); for (const s of [-1, 1]) { k.cone(s * 0.48, 2.75, 0, 0.5, 0.5, 0.35, w, { rz: -s * 0.3 }); k.cone(s * 0.48, 2.72, 0.07, 0.3, 0.34, 0.28, '#ff9aa8', { rz: -s * 0.3 }); k.ball(s * 0.3, 2.2, 0.6, 0.17, 0.2, 0.08, '#23262f'); k.ball(s * 0.48, 1.98, 0.56, 0.22, 0.12, 0.06, '#ffb3bd'); for (const y of [0, 0.1]) k.box(s * 0.62, 2.02 + y, 0.5, 0.36, 0.015, 0.02, '#8a7a6c', { rz: s * (y * 3 - 0.1) }); k.ball(s * 0.45, 0.45, 0.6, 0.5, 0.35, 0.55, w); }
+    k.ball(0, 2.05, 0.66, 0.11, 0.08, 0.08, '#ff7a8a'); k.ring(0, 1.58, 0.05, 1.25, 1.1, 1.5, '#d8293a', { rx: Math.PI / 2 }); k.ball(0, 1.48, 0.68, 0.26, 0.26, 0.26, '#f2c53a', { glow: 1 }); k.cyl(-0.3, 0.95, 0.75, 0.62, 0.08, 0.8, '#f2c53a', { rx: Math.PI / 2 }); k.box(-0.3, 0.95, 0.81, 0.07, 0.4, 0.03, '#a8741a'); k.ball(-0.62, 1.05, 0.62, 0.36, 0.36, 0.36, w);
+    k.anim('ball', w, 0.05, (m, t) => { const a = Math.sin(t * 2.6) * 0.45; m.position.set(0.82, 1.95 + Math.cos(a) * 0.12, 0.35 + Math.sin(a) * 0.4); m.rotation.x = a; m.scale.set(0.38, 1.05, 0.4); }); k.ball(-0.45, 2.55, 0.35, 0.45, 0.3, 0.4, '#f0a03c');
+  },
+  toys(k) {
+    k.box(0, 0.1, -0.6, 2.4, 0.14, 2, '#2b3142'); for (const x of [-1.05, 1.05]) k.box(x, 1.25, -1.3, 0.14, 2.3, 0.14, '#3a4256'); k.box(0, 2.4, -1.3, 2.25, 0.16, 0.16, '#3a4256'); k.box(0, 0.24, -0.5, 1.7, 0.06, 1.5, '#e8b52c');
+    const car = (x, y, z, s, c, r) => { const C = Math.cos(r), S = Math.sin(r), p = (dx, dy, dz, a, b, d, col, o = {}) => k.box(x + (dx * C + dz * S) * s, y + dy * s, z + (-dx * S + dz * C) * s, a * s, b * s, d * s, col, { ry: r, ...o }); p(0, 0.2, 0, 0.5, 0.18, 1.05, c); p(0, 0.36, -0.06, 0.42, 0.18, 0.5, '#27314c'); p(0, 0.46, -0.08, 0.4, 0.04, 0.42, c); for (const a of [-0.24, 0.24]) for (const b of [-0.32, 0.32]) k.ball(x + (a * C + b * S) * s, y + 0.1 * s, z + (-a * S + b * C) * s, 0.2 * s, 0.22 * s, 0.22 * s, '#1d2028'); p(0, 0.22, 0.53, 0.4, 0.05, 0.02, '#fff0c0', { glow: 1.2 }); };
+    car(0, 0.28, -0.5, 1.25, '#e2452f', 0.5); k.anim('box', '#6f7890', 0, (m, t) => { const y = 1.15 + ((t * 0.04) % 1) * 0.5; m.position.set(0, y, -1.2); m.scale.set(2.1, 0.12, 0.14); }); k.anim('box', '#ff7a1a', 0.3, (m, t) => { const y = 1.12 + ((t * 0.04) % 1) * 0.5; m.position.set(Math.sin(t * 2.4) * 0.6, y, -0.9); m.scale.set(0.34, 0.4, 0.4); }); k.anim('cone', '#f2c53a', 0.2, (m, t) => { const y = 0.86 + ((t * 0.04) % 1) * 0.5; m.position.set(Math.sin(t * 2.4) * 0.6, y, -0.9); m.rotation.x = Math.PI; m.scale.set(0.16, 0.18, 0.16); }); k.cyl(1.35, 1.7, -1.2, 0.75, 0.22, 0.75, '#2f9a6a', { rz: Math.PI / 2 });
+    car(-1.05, 0.06, 1.1, 0.75, '#2f62c9', -0.5); car(-0.2, 0.06, 1.35, 0.75, '#f2b92e', 0.2); car(0.7, 0.06, 1.05, 0.75, '#1fa05a', -0.2); car(1.25, 0.06, 1.5, 0.6, '#ffffff', 0.5);
+  },
+  top(k) {
+    k.cyl(0, 0.18, 0, 3.1, 0.3, 3.1, '#39456b'); k.ring(0, 0.36, 0, 3, 3, 2.2, '#46c8ff', { rx: Math.PI / 2, glow: 0.9 }); k.cyl(0, 0.345, 0, 2.8, 0.03, 2.8, '#cfd8e6'); k.cyl(0, 0.365, 0, 1.6, 0.02, 1.6, '#9fb0cb'); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.5; k.box(Math.cos(a) * 1.5, 0.55, Math.sin(a) * 1.5, 0.5, 0.4, 0.3, '#ff9a2a', { ry: -a }); }
+    [['#e2293a', '#ffd23c', 0, 1], ['#2f62e0', '#dfe8f5', Math.PI, 1.15], ['#1fa05a', '#23262f', 1.7, 0.8]].forEach(([c, d, ph, sz]) => { const P = (t) => { const r = 0.45 + Math.sin(t * 1.3 + ph * 2) * 0.28, a = t * 1.6 + ph; return [Math.cos(a) * r, Math.sin(a) * r, Math.sin(t * 2.1 + ph) * 0.12]; }; const pt = (kind, col, y, s, spin, off = 0) => k.anim(kind, col, 0.2, (m, t) => { const [x, z, tl] = P(t), q = t * spin; m.position.set(x + Math.cos(q + off) * (off ? 0.33 * sz : 0), 0.4 + y * sz, z - Math.sin(q + off) * (off ? 0.33 * sz : 0)); m.rotation.set(tl, q + off, 0, 'XYZ'); m.scale.set(s[0] * sz, s[1] * sz, s[2] * sz); }); pt('cone', '#8a93a5', 0.1, [0.3, -0.24, 0.3], 14); pt('cyl', c, 0.3, [0.72, 0.16, 0.72], 14); for (let i = 1; i < 4; i++) pt('box', d, 0.31, [0.36, 0.12, 0.16], 14, (i * Math.PI * 2) / 3); pt('cyl', d, 0.43, [0.3, 0.12, 0.3], 14); });
+    for (let i = 0; i < 14; i++) k.led(Math.cos(i * 0.449) * 1.55, 0.2, Math.sin(i * 0.449) * 1.55, 0.1, 0.1, 0.1, i % 2 ? '#ffd23c' : '#ff4f5e');
+  },
+  camper(k) {
+    k.box(0, 0.04, 0, 3.2, 0.05, 4.2, '#6f9a58'); k.box(-0.35, 0.82, -0.9, 2, 1, 0.95, '#f5f2e8'); k.box(-0.35, 0.62, -0.9, 2.02, 0.16, 0.97, '#2fa39a'); k.box(0.9, 0.62, -0.9, 0.55, 0.6, 0.9, '#f5f2e8'); k.box(1.05, 0.78, -0.9, 0.3, 0.28, 0.84, '#27314c'); k.box(-0.35, 1.36, -0.9, 1.8, 0.1, 0.85, '#dcd6c4'); for (const x of [-0.95, 0.8]) for (const z of [-1.32, -0.48]) k.cyl(x, 0.24, z, 0.4, 0.14, 0.4, '#1d2028', { rx: Math.PI / 2 }); for (const x of [-0.9, 0.2]) k.box(x, 0.98, -0.41, 0.42, 0.3, 0.02, '#ffe2a0', { glow: 1.1 }); k.box(-0.35, 0.72, -0.41, 0.36, 0.78, 0.02, '#c9c2ae');
+    for (let i = 0; i < 6; i++) k.box(-0.95 + i * 0.24, 1.22, -0.1, 0.24, 0.04, 0.75, i % 2 ? '#ffffff' : '#e2452f', { rx: 0.25 }); k.prism(1, 0.4, 0.75, 1.05, 1.1, 1.05, '#f0a03c', { rx: -Math.PI / 2 }); k.prism(1, 0.33, 1.28, 0.6, 0.06, 0.65, '#6b3f1a', { rx: -Math.PI / 2 });
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; k.ball(-0.55 + Math.cos(a) * 0.32, 0.12, 1.15 + Math.sin(a) * 0.32, 0.2, 0.15, 0.2, '#8a93a5'); } for (let i = 0; i < 3; i++) k.cyl(-0.55, 0.16, 1.15, 0.09, 0.55, 0.09, '#6b4a2c', { rz: Math.PI / 2, ry: i * 1.05 }); for (let i = 0; i < 3; i++) k.anim('cone', ['#ff6a1a', '#ffb02e', '#fff0a0'][i], 1.4, (m, t) => { const s = 1 + Math.sin(t * 9 + i * 2) * 0.18; m.position.set(-0.55 + Math.sin(t * 7 + i) * 0.02, 0.2 + (0.5 - i * 0.12) * s * 0.5, 1.15); m.scale.set(0.36 - i * 0.1, (0.6 - i * 0.14) * s, 0.36 - i * 0.1); }); for (const [x, z, c] of [[-1.2, 1.25, '#2f62c9'], [-0.55, 1.8, '#d8293a']]) { k.box(x, 0.24, z, 0.34, 0.06, 0.32, c); k.box(x - 0.14, 0.42, z, 0.05, 0.36, 0.32, c); }
+    for (const [x, z] of [[-1.45, -1.7], [1.45, -1.75], [1.45, -0.1]]) { k.cyl(x, 0.2, z, 0.09, 0.4, 0.09, '#6b5a4c'); k.cone(x, 0.75, z, 0.6, 0.8, 0.6, '#3f6b57'); k.cone(x, 1.15, z, 0.42, 0.6, 0.42, '#4f7d5c'); } for (let i = 0; i < 8; i++) k.ball(-1.3 + i * 0.37, 1.55 - Math.sin((i / 7) * Math.PI) * 0.16, -0.35, 0.08, 0.08, 0.08, '#ffd98a', { glow: 1.6 });
   },
 };
 
@@ -129,7 +251,7 @@ function drawScreen(s) {
 export function buildLandmarks(items) {
   const group = new THREE.Group(), solid = {}, glow = {}, leds = [], anims = [], screens = [], proxies = [], q = new THREE.Object3D(), M = new THREE.Matrix4();
   for (const it of items) {
-    const { def, x: X, z: Z } = it, Y = 0.05;
+    const { def, x: X, z: Z } = it, Y = 0.05 + (it.y || 0);
     const put = (kind) => (x, y, z, sx, sy, sz, color, o = {}) => {
       q.position.set(x, y, z); q.scale.set(sx, sy, sz); q.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); q.updateMatrix(); M.makeTranslation(X, Y, Z).multiply(q.matrix);
       const list = o.glow ? glow : solid; (list[kind] ||= []).push({ m: M.clone(), c: new THREE.Color(color).multiplyScalar(o.glow || 1) });
@@ -139,7 +261,7 @@ export function buildLandmarks(items) {
     k.led = (x, y, z, sx, sy, sz, c) => leds.push({ x: X + x, y: Y + y, z: Z + z, sx, sy, sz, c: new THREE.Color(c), p: R(0, 9), v: R(1, 5) });
     k.anim = (kind, color, em, fn, soft) => {
       const mat = soft ? new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.2, depthWrite: false }) : em > 1 ? new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(em) }) : new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: em * 0.5, side: kind === 'feather' ? THREE.DoubleSide : THREE.FrontSide });
-      const m = new THREE.Mesh(G[kind], mat), holder = new THREE.Group(); holder.position.set(X, Y, Z); holder.add(m); m.castShadow = !soft; group.add(holder); anims.push((t) => fn(m, t)); fn(m, 0);
+      const m = new THREE.Mesh(G[kind], mat), holder = new THREE.Group(); holder.position.set(X, Y, Z); holder.add(m); m.castShadow = !soft; group.add(holder); anims.push((t, e) => fn(m, t, e)); fn(m, 0, { clock: 0 });
     };
     k.screen = (x, y, z, w, h, o) => {
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round((512 * h) / w); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -148,15 +270,15 @@ export function buildLandmarks(items) {
     SHAPES[def.key](k);
     // 招牌
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const c = cv.getContext('2d'); c.fillStyle = '#0a6a48'; c.fillRect(0, 0, 512, 96); c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeRect(6, 6, 500, 84); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; let z = 56; do { c.font = font(700, z); z -= 2; } while (c.measureText(def.name).width > 460); c.fillText(def.name, 256, 50);
-    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.43), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, color: '#d8d8d8' })); sign.position.set(X, 0.62, Z + 2.2); sign.rotation.x = -0.22; group.add(sign); for (const s of [-0.95, 0.95]) put('cyl')(s, 0.2, 2.18, 0.05, 0.4, 0.05, '#dfe3e8');
-    const hit = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial()); hit.position.set(X, 1.6, Z); hit.scale.set(3.1, 3.2, 4.4); hit.visible = false; hit.updateMatrixWorld(); hit.userData.item = it; group.add(hit); proxies.push(hit);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.43), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, color: '#d8d8d8' })); sign.position.set(X, Y + 0.57, Z + 2.2); sign.rotation.x = -0.22; group.add(sign); for (const s of [-0.95, 0.95]) put('cyl')(s, 0.2, 2.18, 0.05, 0.4, 0.05, '#dfe3e8');
+    const hit = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial()); hit.position.set(X, Y + def.h / 2, Z); hit.scale.set(3.1, def.h, 4.3); hit.visible = false; hit.updateMatrixWorld(); hit.userData.item = it; group.add(hit); proxies.push(hit);
   }
   const flush = (lists, mk, shadow) => { for (const [kind, a] of Object.entries(lists)) { const m = new THREE.InstancedMesh(G[kind], mk(kind), a.length); a.forEach((o, i) => { m.setMatrixAt(i, o.m); m.setColorAt(i, o.c); }); m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; group.add(m); } };
   flush(solid, () => new THREE.MeshLambertMaterial(), true); flush(glow, () => new THREE.MeshBasicMaterial(), false);
   const lm = new THREE.InstancedMesh(G.box, new THREE.MeshBasicMaterial(), Math.max(leds.length, 1)); lm.count = leds.length; leds.forEach((l, i) => { q.position.set(l.x, l.y, l.z); q.scale.set(l.sx, l.sy, l.sz); q.rotation.set(0, 0, 0); q.updateMatrix(); lm.setMatrixAt(i, q.matrix); lm.setColorAt(i, l.c); }); lm.frustumCulled = false; group.add(lm);
   const cc = new THREE.Color(); let next = 3;
-  const update = (t) => {
-    anims.forEach((f) => f(t));
+  const update = (t, clock) => {
+    anims.forEach((f) => f(t, { clock }));
     leds.forEach((l, i) => lm.setColorAt(i, cc.copy(l.c).multiplyScalar(Math.sin(t * l.v + l.p) > 0 ? 1.8 : 0.15))); if (leds.length) lm.instanceColor.needsUpdate = true;
     if (t > next) { next = t + 2.6; screens.forEach((s) => { s.i++; drawScreen(s); }); }
   };

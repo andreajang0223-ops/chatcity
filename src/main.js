@@ -276,7 +276,7 @@ function stepWalk(dt) {
   const k = (...a) => a.some((c) => keys.has(c));
   const f = (k('w', 'arrowup') ? 1 : 0) - (k('s', 'arrowdown') ? 1 : 0) - walk.sy, r = (k('d', 'arrowright') ? 1 : 0) - (k('a', 'arrowleft') ? 1 : 0) + walk.sx;
   const v = 2.4 * dt, s = Math.sin(walk.yaw), c = Math.cos(walk.yaw), p = camera.position;
-  const go = (x, z) => { const hit = P.list.some((d) => grow(d.day) > 0 && Math.abs(d.x - x) < d.w / 2 + 0.12 && Math.abs(d.z - z) < d.w / 2 + 0.12); if (!hit && Math.abs(x) < P.W / 2 && Math.abs(z) < P.span / 2) { p.x = x; p.z = z; } };
+  const go = (x, z) => { const hit = P.list.some((d) => grow(d.day) > 0 && Math.abs(d.x - x) < d.w / 2 + 0.12 && Math.abs(d.z - z) < d.w / 2 + 0.12); const wall = marks.some((m) => Math.abs(m.x - x) < (m.back ? 1.95 : 1.3) && Math.abs(m.z - z) < (m.back ? 2.6 : 1.7)); if (!hit && !wall && Math.abs(x) < P.W / 2 && Math.abs(z) < P.span / 2) { p.x = x; p.z = z; } };
   go(p.x + (-s * f + c * r) * v, p.z); go(p.x, p.z + (-c * f - s * r) * v);
   p.y = 0.24; ctl.target.copy(p).add(lookDir()); camera.lookAt(ctl.target);
 }
@@ -350,7 +350,7 @@ function openMark(m, opt = {}) {
   list.replaceChildren(...rows); list.scrollTop = 0;
   const k = marks.indexOf(m); foot(k > 0, k < marks.length - 1, '上一座', '下一座');
   $('sheet').hidden = false; document.body.classList.add('open'); $('note').hidden = true; offsetView();
-  if (opt.fly !== false) { const r = camera.aspect < 1 ? 15.5 : 9, look = new THREE.Vector3(m.x, 1.45, m.z); flyTo(new THREE.Vector3(m.x + r * 0.3, r * 0.42 + 0.6, m.z + r * 0.86), look, 1.5); }
+  if (opt.fly !== false) { const r = camera.aspect < 1 ? 15.5 : 9, look = new THREE.Vector3(m.x, (m.y || 0) + Math.max(1, m.def.h * 0.45), m.z); flyTo(new THREE.Vector3(m.x + r * 0.3, (m.y || 0) + r * (m.back ? 0.72 : 0.42) + 0.6, m.z + r * 0.86), look, 1.5); }
 }
 
 // 對話泡泡：時鐘走到的那一刻，真的有人說過的話，從那扇窗冒出來
@@ -519,7 +519,7 @@ function step(dt) {
   roofs.red.color.setRGB(0.6 + (calm ? 1 : Math.max(0, Math.sin(time * 2.6))) * 2.4, 0.05, 0.04);
   const fogN = Math.max(60, camera.position.distanceTo(ctl.target) * 1.35); scene.fog.near = winU.uFogN.value = fogN; scene.fog.far = winU.uFogF.value = fogN * 2.6;
   if (beam.visible) beam.scale.x = beam.scale.z = Math.max(0.12, camera.position.distanceTo(beam.position) * 0.022);
-  growCity(); lm.update(calm ? 0 : time); moveBubbles(dt); moveTraffic(calm ? 0 : dt, time); moveFireworks(dt, time);
+  growCity(); lm.update(calm ? 0 : time, st.clock); moveBubbles(dt); moveTraffic(calm ? 0 : dt, time); moveFireworks(dt, time);
   if (tick % 8 === 1) renderer.shadowMap.needsUpdate = true;
   if (fly) { fly.t = Math.min(1, fly.t + dt / fly.secs); const e = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2; camera.position.lerpVectors(fly.p0, fly.p1, e); ctl.target.lerpVectors(fly.l0, fly.l1, e); camera.lookAt(ctl.target); if (fly.t >= 1) fly = null; } else if (st.walk) stepWalk(dt); else ctl.update();
   if (st.play && tick % 4 === 0) { label(); drawScrub(); }
